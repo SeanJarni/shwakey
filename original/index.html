@@ -306,8 +306,9 @@ body.dreams ::selection{background:#9278b8;color:#fff}
 <footer class="foot"><div class="wrap">
   <div class="fnav"><button id="fbackup">Back up everything</button><label class="frest">Restore from file<input type="file" id="ffile" accept=".json,application/json" hidden></label></div>
   <p class="fmeta" id="fstatus"></p>
-  <details class="fver"><summary><span>&copy; 2026 Sean Jarnagin</span><span>Version 2.12 &middot; Atlanta, GA &#8250;</span></summary>
+  <details class="fver"><summary><span>&copy; 2026 Sean Jarnagin</span><span>Version 2.13 &middot; Atlanta, GA &#8250;</span></summary>
     <ol>
+      <li><b>2.13</b>Dec 19 &middot; Home Screen fixes: tab bar sits at the bottom, time boxes fit their cards</li>
       <li><b>2.12</b>Dec 17 &middot; Back up and restore everything in one file</li>
       <li><b>2.11</b>Dec 16 &middot; Asks before replacing a logged wake time or bedtime</li>
       <li><b>2.10</b>Dec 15 &middot; No pull at the bottom of the page</li>
@@ -630,6 +631,13 @@ body[data-tab=wake] .clockbox::before{content:"";position:absolute;left:10%;righ
 
 
 @media (prefers-reduced-motion:reduce){body::before{transition:none}}
+
+/* 2.13: inputs stay inside their cards; iOS home-screen viewport fix */
+input{box-sizing:border-box;min-width:0;max-width:100%}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
+#target{text-align:center}#target::-webkit-date-and-time-value{text-align:center}
+@media all and (display-mode:standalone){html,body{height:calc(100% + env(safe-area-inset-top))}}
 </style>
 <script>
 {
