@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shwakey</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="icon-180.jpg">
+<meta name="claude:search" content="Shwakey is a personal wake-up and sleep tracker built for a phone. Tap one big button to log the moment you got out of bed, or type a time by hand, and log bedtime the same way. Tabs show a day-by-day history, hit or miss against a wake-up target, streaks, and a chart of recent wake times. Works like a habit tracker or a sleep diary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Sora:wght@200;300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5e1f1,#262c3c);--card:light-dark(#f1f5fb,#2f3649);--ink:light-dark(#262c3c,#f8e0da);--mut:light-dark(#4f5a72,#b9b3c8);--sun:#e7b5c0;--sunD:#c48b99;--acc:#9278b8;--head:#2c4f71;--line:light-dark(#bccbe2,#3a4257);--miss:light-dark(#b7b2c6,#4d5468);--bedc:light-dark(#2c4f71,#8fb0d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
+input{font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.view[hidden]{display:none}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-tab="wake">
+<div id="scroller"><div id="scrollin">
+
+<style>
+header{background:var(--head);color:#f8e0da;padding:16px 0 18px}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header b{font-size:22px;font-weight:800;display:block;line-height:1.1}
+#today{font-size:14px}
+.hb{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:13px;flex:none;display:block;box-shadow:0 0 0 2px #ffffff2e}
+#streak{background:#ffffff22;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+</style>
+<header><div class="wrap"><div class="hb"><div><b>Shwakey</b><span id="today"></span></div></div><div id="streak">No streak yet</div></div></header>
+<div class="dtick" id="dremind" hidden><div class="run" id="dremindgo" role="button" tabindex="0"><span>Backup day: tap here to save a copy of everything to Files or iCloud Drive &nbsp;&#9679;&nbsp; A fresh backup keeps your wake log and dreams safe</span></div><button class="x" id="dremindx" aria-label="Hide for today">×</button></div>
+
+<style>
+.hero{text-align:center;padding:30px 0 6px}
+.clock{font-size:clamp(60px,19vw,92px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.clock small{font-size:.32em;font-weight:600;margin-left:6px;letter-spacing:0}
+.status{margin:8px 0 24px;color:var(--mut);min-height:1.5em}
+.big{width:100%;min-height:104px;border-radius:26px;background:var(--sun);color:#262c3c;font-size:26px;font-weight:800;box-shadow:0 8px 0 var(--sunD);margin-bottom:8px}
+.big:active{transform:translateY(4px);box-shadow:0 4px 0 var(--sunD)}
+.big:disabled{opacity:.55;transform:none}
+.big.alt{background:var(--acc);color:#fff;box-shadow:0 8px 0 #6c5592}
+.big.alt:active{box-shadow:0 4px 0 #6c5592}
+.big.small{min-height:64px;font-size:19px;border-radius:20px;margin-top:18px}
+.naps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.naps button{background:var(--card);border:1px solid var(--line);font-size:15px;min-height:50px;padding:0 10px}
+.naps button:disabled{opacity:.5}
+.done{margin-top:16px;font-weight:600;min-height:1.5em}
+.done.hit{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:22px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 130px}
+.row button{flex:1 0 90px;background:var(--ink);color:var(--bg)}
+</style>
+<main>
+<section class="view" id="v-wake"><div class="wrap" style="position:relative">
+  <a href="#dreams" id="dprompt" class="dcloud" aria-label="Write a dream"><svg viewBox="0 0 64 56" aria-hidden="true"><defs><linearGradient id="cldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2d4ff"/><stop offset="1" stop-color="#9b7fe2"/></linearGradient></defs><path d="M15 47H45a10 10 0 0 0 2-19.8A13 13 0 0 0 22 24a10.5 10.5 0 0 0-7 23z" fill="url(#cldg)" stroke="rgba(255,255,255,.65)" stroke-width="1"/><path d="M23 37q3 3 6 0M35 37q3 3 6 0" stroke="#4a3878" stroke-width="1.8" fill="none" stroke-linecap="round"/><text class="z1" x="45" y="19">z</text><text class="z2" x="52" y="10">Z</text></svg></a>
+  <div class="hero">
+    <div class="clockbox"><svg class="arc" viewBox="0 0 200 108" aria-hidden="true"><defs><linearGradient id="sung" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f2b1bd"/><stop offset=".55" stop-color="#f7cfae"/><stop offset="1" stop-color="#ffe39c"/></linearGradient></defs><path class="arcbg" d="M12 100 A88 88 0 0 1 188 100"/><path class="arcfg" id="arcw" d="M12 100 A88 88 0 0 1 188 100" pathLength="100"/><circle class="arcdot" id="dotw" cx="12" cy="100" r="7"/></svg>
+    <div class="clock" id="clock">--:--</div>
+    <div class="status" id="wstatus">Opening your log…</div>
+    <div class="sunrow">Sunrise <b id="srise">–</b> · Noon <b id="snoon">–</b> · Sunset <b id="sset">–</b></div></div>
+    <button class="big" id="wbtn" disabled>I'm up</button>
+    <div class="done" id="wdone"></div>
+    <div class="wbar" id="wbar" hidden><i class="ws" id="wbs"></i><i class="wa" id="wba"></i><i class="wt" id="wbt"></i></div>
+    <button class="big alt small" id="bbtn2" disabled>Going to bed</button>
+    <div class="naps"><button id="nbtn" disabled>Start nap</button><button id="nubtn" disabled>Up from nap</button></div>
+  </div>
+  <div class="card"><h2>Enter a wake time by hand</h2>
+    <form class="row" id="wform"><label>Date<input type="date" id="wdate" required></label><label>Out of bed at<input type="time" id="wtime" required></label><button>Save</button></form>
+  </div>
+  <p class="mut" id="note"></p>
+</div></section>
+
+<section class="view" id="v-bed" hidden><div class="wrap">
+  <div class="hero">
+    <div class="clockbox"><svg class="arc" viewBox="0 0 200 108" aria-hidden="true"><path class="arcbg" d="M12 100 A88 88 0 0 1 188 100"/><path class="arcfg" id="arcb" d="M12 100 A88 88 0 0 1 188 100" pathLength="100"/><circle class="arcdot" id="dotb" cx="12" cy="100" r="7"/></svg>
+    <div class="clock" id="clock2">--:--</div>
+    <div class="status" id="bstatus"></div></div>
+    <button class="big alt" id="bbtn" disabled>Going to bed</button>
+    <div class="done" id="bdone"></div>
+  </div>
+  <div class="card"><h2>Enter a bedtime by hand</h2>
+    <form class="row" id="bform"><label>Night of<input type="date" id="bdate" required></label><label>Lights out at<input type="time" id="btime" required></label><button>Save</button></form>
+    <p class="mut" style="margin:10px 0 0">A bedtime counts toward the next morning, so sleep length is bed to wake.</p>
+  </div>
+</div></section>
+
+<style>
+#list{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px}
+.day{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;background:var(--card);border:1px solid var(--line);padding:12px 14px;border-radius:16px;font-weight:400}
+.day .d{font-weight:600}
+.day .w{font-weight:800;font-size:18px;text-align:right}
+.day .s{color:var(--mut);font-size:14px}
+.tag{justify-self:end;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--miss);color:#fff}
+.tag.hit{background:var(--acc);color:#fff}
+</style>
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:18px 0 12px}
+.seg button{background:transparent}
+.seg button[aria-pressed=true]{background:var(--head);color:#f8e0da}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pager[hidden]{display:none}
+.pager b{font-size:17px;text-align:center}
+.pager button{width:44px;padding:0;font-size:22px;background:var(--card);border:1px solid var(--line)}
+.sum{font-size:14px;color:var(--mut);margin:10px 0 0;min-height:1.5em}
+.sum b{color:var(--ink)}
+.day:disabled{opacity:.4}
+.day.empty .w{color:var(--mut);font-weight:600}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+#cal[hidden],#list[hidden]{display:none}
+#cal .h{font-size:12px;color:var(--mut);text-align:center}
+.cell{min-height:60px;padding:6px 2px;border-radius:12px;background:transparent;border:1px solid var(--line);display:grid;align-content:start;justify-items:center;gap:2px;font-weight:400}
+.cell b{font-size:14px}
+.cell small{font-size:11px;font-weight:600}
+.cell.hit{background:var(--acc);color:#fff;border-color:transparent}
+.cell.late{background:var(--miss);color:var(--ink);border-color:transparent}
+.cell.today{outline:2px solid var(--ink);outline-offset:1px}
+.cell:disabled{opacity:.35}
+</style>
+<section class="view" id="v-history" hidden><div class="wrap">
+  <div class="shero" id="shero"><i class="aura"></i><i class="halo"></i><b id="snum">0</b><span id="ssub">day streak</span></div>
+  <div class="seg" id="hseg"><button data-m="list">List</button><button data-m="week">Week</button><button data-m="month">Month</button></div>
+  <div class="pager" id="pager" hidden><button id="hprev" aria-label="Previous">‹</button><b id="hlabel"></b><button id="hnext" aria-label="Next">›</button></div>
+  <p class="sum" id="hsum"></p>
+  <ul id="list"></ul>
+  <div id="cal" hidden></div>
+</div></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.cr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:13px;min-height:28px}
+.cr span:last-child{text-align:right;font-weight:600}
+.tr{position:relative;height:16px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.tg{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink);opacity:.5}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--miss)}
+.dot.hit{background:var(--acc)}
+.dot.bd{background:var(--bedc)}
+.bar{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:99px;background:var(--miss)}
+.bar.hit{background:var(--acc)}
+.ax{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.6em;gap:10px;font-size:12px;color:var(--mut)}
+.ax div{position:relative;height:16px}
+.ax i{position:absolute;transform:translateX(-50%);font-style:normal}
+</style>
+<section class="view" id="v-trends" hidden><div class="wrap">
+  <div class="tier1 card">
+    <div class="t1main"><b class="big1" id="tSleep">–</b><span class="lab">Average sleep · last 14 days</span><svg class="spark" id="spark" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rbg" cx="50" cy="50" r="42"/><circle class="rfg" id="ringfg" cx="50" cy="50" r="42" pathLength="100"/></svg><div class="rin"><b id="tRate">0/7</b><span>days on time</span></div><small id="tTarget"></small></div>
+  </div>
+  <div class="tier2"><div class="card"><b id="tWake">–</b><span class="lab">Average wake time · 14 days</span></div><div class="card"><b id="tBed">–</b><span class="lab">Average bedtime · 14 days</span></div></div>
+  <div class="tier3 card"><b id="tStreak">0 · 0</b><div><strong>Current · best streak</strong><span class="lab" id="t30"></span></div></div>
+  <div class="tier4" id="tier4"></div>
+  <div class="card"><h2>Last 14 nights</h2><div id="chart"></div></div>
+  <div class="card"><h2>Target</h2>
+    <div class="row"><label>Out of bed before<input type="time" id="target"></label></div>
+    <p class="mut" style="margin:10px 0 0">Unlogged mornings count as misses in the 7- and 30-day rates.</p>
+  </div>
+</div></section>
+<style>
+body.dreams{--bg:#151925;--card:#1f2433;--ink:#e6dfe8;--mut:#9ca2b6;--line:#2e3447;color-scheme:dark}
+body.dreams header{background:#151925;color:#e6dfe8;border-bottom:1px solid #2e3447}
+body.dreams #streak{background:#ffffff14}
+#v-dreams .wrap{padding-top:14px}
+.dbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dbar span{flex:1;color:var(--mut);font-size:14px}
+.dbar button,.dbtn{background:var(--card);border:1px solid var(--line);min-height:48px}
+#dtext,#dstext{display:block;width:100%;min-height:42vh;font:19px/1.55 Sora,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;resize:vertical}
+#dtext::placeholder{color:var(--mut)}
+body.dreams textarea,body.dreams input{caret-color:#ffc2d1;color:var(--ink)}
+body.dreams ::selection{background:#9278b8;color:#fff}
+.dcal summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-weight:600;font-size:16px}
+.dcal summary::-webkit-details-marker{display:none}
+.dcal summary em{flex:1;text-align:right;font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}
+.dcal summary::after{content:"›";font-size:24px;line-height:1;transition:transform .2s}
+.dcal[open] summary::after{transform:rotate(90deg)}
+.dcal .pager{margin-top:8px}
+.dcgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.dcgrid .h{font-size:12px;color:var(--mut);text-align:center}
+.cell.has{background:var(--acc);color:#fff;border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{min-height:44px;border-radius:99px;padding:0 16px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips input{width:9em;min-height:44px;border-radius:99px;background:transparent;border:1px dashed var(--mut);padding:0 14px}
+.dsaved{font-size:13px;color:var(--mut);min-height:1.4em;margin:0}
+.dnote{background:#3a2f4f;color:#efe6f7;border-radius:14px;padding:10px 12px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.dnote[hidden]{display:none}
+.dnote span{flex:1 1 12em}
+.dnote button{background:var(--acc);color:#fff;min-height:44px}
+.dnote button.x{background:transparent;color:#efe6f7;width:44px;padding:0;font-size:20px}
+.pat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:10px;align-items:center;min-height:44px;width:100%;background:none;border-radius:10px;padding:0 4px;text-align:left;font-weight:400;font-size:14px}
+.pat[aria-pressed=true]{background:var(--line)}
+.pat b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pat em{font-style:normal;text-align:right;font-weight:600}
+.wk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.wk i{height:18px;border-radius:4px;background:var(--line)}
+#dlist{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:8px}
+.dentry{width:100%;text-align:left;display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-weight:400}
+.dentry .when{font-size:13px;color:var(--mut)}
+.dentry .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dentry .dt{font-size:13px;color:var(--acc);font-weight:600}
+.dprompt{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:99px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.dprompt[hidden]{display:none}
+#dsheet{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:16px 0 calc(24px + env(safe-area-inset-bottom))}
+#dsheet[hidden]{display:none}
+.ddel{background:transparent;border:1px solid var(--line);color:#f08a9a;margin-top:12px;width:100%}
+</style>
+<style>
+.dwrite{width:100%;min-height:92px;border-radius:24px;background:var(--acc);color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;align-content:center;gap:4px;box-shadow:0 6px 0 #6c5592;margin:4px 0 18px}
+.dwrite:active{transform:translateY(3px);box-shadow:0 3px 0 #6c5592}
+.dwrite small{font-size:13px;font-weight:400;opacity:.85}
+#dresume:empty{display:none}
+.dtick{display:flex;align-items:center;height:34px;margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px!important;background:linear-gradient(90deg,#9278b8,#e7b5c0);color:#1d1a2b;font-size:13px;font-weight:700;overflow:hidden}
+.dtick[hidden]{display:none}
+.dtick .run{flex:1;overflow:hidden;white-space:nowrap;height:100%;display:flex;align-items:center;cursor:pointer;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.dtick .run span{display:inline-block;padding-left:100%;animation:dtk 9s linear infinite}
+@keyframes dtk{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.dtick .run span{padding-left:12px}}
+.dtick .x{background:transparent;color:#1d1a2b;width:44px;height:32px;min-height:32px;padding:0;font-size:18px;border-radius:0;flex:none}
+#dresume{margin:-4px 0 18px}
+#dresume .dentry{border-color:var(--acc)}
+#dsheet .dbar span{font-size:15px}
+#dsdone{background:var(--acc);color:#fff;border:0;min-width:96px}
+.dlab{font-size:13px;color:var(--mut);font-weight:600;margin:18px 0 0}
+.dlab span{font-weight:400;opacity:.8;margin-left:6px}
+#dsheet .chips{margin-top:8px}
+.chip.fe[aria-pressed=true]{background:#e7b5c0;border-color:#e7b5c0;color:#1d1a2b}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.seg3 button{background:var(--card);border:1px solid var(--line);min-height:50px}
+.seg3 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.dentry .df{font-size:13px;color:#e7b5c0;font-weight:600}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 4.6em 5.4em 1.8em;gap:8px;align-items:center;min-height:34px;font-size:14px;border-bottom:1px solid var(--line)}
+.irow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow span,.irow em{text-align:right;font-style:normal}
+.irow.ih{font-size:12px;color:var(--mut);min-height:26px}
+.irow.thin{opacity:.5}
+#dpat .dlab{margin:14px 0 4px}
+</style>
+<section class="view" id="v-dreams" hidden>
+  <div class="wrap">
+  <p class="dnote" id="dlocal" hidden><span>This view can't save to the phone right now, so dreams typed here may be lost. Copy anything important somewhere safe.</span></p>
+
+  <h1 class="dtitle">Dreams<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24 8a13 13 0 1 0 9 22A11 11 0 0 1 24 8z"/><path class="sp" d="M33 6l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/></svg></h1>
+  <button class="dwrite" id="dwrite">Write a dream<small>The time is stamped when you start</small></button>
+  <div id="dresume"></div>
+
+  <details class="card dcal" id="dcal"><summary>Dream calendar<em id="dcalsum"></em></summary>
+    <div class="pager"><button id="dcprev" aria-label="Previous month">‹</button><b id="dclabel"></b><button id="dcnext" aria-label="Next month">›</button></div>
+    <div class="dcgrid" id="dcgrid"></div>
+    <p class="mut" style="margin:10px 0 0">Lavender days have a dream logged. Tap one to read it.</p>
+  </details>
+
+  <h2 style="margin-top:22px" id="dlisthead">Past dreams</h2>
+  <div class="chips" id="dfilter"></div>
+  <ul id="dlist"></ul>
+
+  <div class="card" id="dpat"><h2>Patterns · last 12 weeks</h2><div id="dpatrows"></div></div>
+  <div class="card"><h2>Dreams and your sleep</h2><div id="dins"></div></div>
+
+  <div class="card"><h2>Your dreams</h2>
+    <p class="mut" style="margin:0 0 10px" id="dstatus"></p>
+    <div id="drestore"></div>
+    <div class="row" id="dbk"><button class="dbtn" id="dbackup">Back up to file</button><label class="dbtn" style="display:inline-grid;place-items:center;border-radius:14px;padding:0 16px;font-weight:600;cursor:pointer;flex:1 0 90px;color:var(--ink);font-size:16px">Restore from file<input type="file" id="dfile" accept=".json,application/json" hidden></label></div>
+  </div>
+</div></section>
+<div id="dsheet" hidden><div class="wrap">
+  <div class="dbar dshead"><button class="dsback" id="dsback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span id="dswhen"></span><button id="dsdone">Done</button></div>
+  <textarea id="dstext" placeholder="Start writing…" autocomplete="off" autocapitalize="sentences"></textarea>
+  <h3 class="dlab">How did it feel? <span>(pick any)</span></h3><div class="chips" id="dsfeel"></div>
+  <h3 class="dlab">Intensity</h3><div class="seg3" id="dsint"><button data-i="1">Faint</button><button data-i="2">Clear</button><button data-i="3">Intense</button></div>
+  <h3 class="dlab">Themes <span>what you saw, heard, where you were</span></h3><div class="chips" id="dstags"></div>
+  <p class="dsaved" id="dssaved"></p>
+  <button class="ddel" id="dsdel">Delete dream</button>
+</div></div>
+</main>
+
+<style>
+.foot{background:#1b2030;color:#d9d3e3;padding:30px 0 26px;position:relative;margin-top:30px}
+.foot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#2c4f71,#9278b8,#e7b5c0,#f8e0da)}
+.foot .wrap{display:grid;gap:14px}
+.fb{display:flex;align-items:center;gap:10px}
+.fb i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2c4f71,#9278b8 55%,#e7b5c0);position:relative;flex:none}
+.fb i::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#f8e0da}
+.fb b{font-size:20px;color:#fff;font-weight:800}
+.ftag{margin:4px 0 0;font-style:italic;color:#e7b5c0}
+.fnav{display:flex;flex-wrap:wrap;gap:0 20px}
+.frest{color:#d9d3e3;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
+.fnav a,.fnav button{color:#d9d3e3;text-decoration:none;font-weight:600;font-size:15px;background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;border-radius:0}
+.fmeta{font-size:13px;line-height:1.6;color:#aaa4b8;margin:0}
+.fmeta b{color:#fff}
+.fver{border-top:1px solid #ffffff1a;padding-top:12px;font-size:12px;color:#8e889c}
+.fver summary{list-style:none;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;min-height:32px;align-items:center}
+.fver summary::-webkit-details-marker{display:none}
+.fver ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;color:#aaa4b8}
+.fver li b{color:#d9d3e3;font-weight:600;margin-right:6px}
+</style>
+<footer class="foot"><div class="wrap">
+  <div class="fnav"><button id="fbackup">Back up everything</button><label class="frest">Restore from file<input type="file" id="ffile" accept=".json,application/json" hidden></label></div>
+  <p class="fmeta" id="fstatus"></p>
+  <details class="fver"><summary><span>&copy; 2026 Sean Jarnagin</span><span>Version 2.12 &middot; Atlanta, GA &#8250;</span></summary>
+    <ol>
+      <li><b>2.12</b>Dec 17 &middot; Back up and restore everything in one file</li>
+      <li><b>2.11</b>Dec 16 &middot; Asks before replacing a logged wake time or bedtime</li>
+      <li><b>2.10</b>Dec 15 &middot; No pull at the bottom of the page</li>
+      <li><b>2.9</b>Dec 15 &middot; Simpler footer; bottom edge matches the footer color</li>
+      <li><b>2.8</b>Dec 15 &middot; Soft, limited bounce at the top and bottom that shows the sky, not white</li>
+      <li><b>2.7</b>Dec 15 &middot; Softer dream writing screen, dark keyboard</li>
+      <li><b>2.6</b>Dec 15 &middot; Sleepy cloud shortcut to write a dream</li>
+      <li><b>2.5</b>Dec 15 &middot; Soft diary lines on the dream writing page</li>
+      <li><b>2.4</b>Dec 15 &middot; Trends timeline: tactile markers, recessed tracks, sleep-to-dawn colors</li>
+      <li><b>2.3</b>Dec 15 &middot; Removed the logo beside the title</li>
+      <li><b>2.2</b>Dec 15 &middot; Wake screen matched to the reference: open sun arc, slimmer glass buttons, wake bar</li>
+      <li><b>2.1</b>Dec 15 &middot; Wake arc follows the real sun: sunrise, solar noon and sunset</li>
+      <li><b>2.0</b>Dec 15 &middot; New look: frosted glass, sunrise, evening and midnight themes, streak glow, tiered Trends</li>
+      <li><b>1.8</b>Dec 15 &middot; Dream feelings, intensity and themes, plus dreams and sleep insights</li>
+      <li><b>1.7</b>Dec 15 &middot; App logo, footer, backup banner on every tab</li>
+      <li><b>1.6</b>Dec 15 &middot; Dream calendar, blue-hour colors, calmer Dreams page, backup banner</li>
+      <li><b>1.5</b>Dec 15 &middot; Dreams tab with tags, patterns and backup</li>
+      <li><b>1.4</b>Dec 15 &middot; Naps, and the bed-to-wake line chart</li>
+      <li><b>1.3</b>Dec 15 &middot; Bedtime button on the main page, bedtime in Trends</li>
+      <li><b>1.2</b>Dec 14 &middot; Week and month views in History</li>
+      <li><b>1.1</b>Dec 14 &middot; Named Shwakey, sleep color palette</li>
+      <li><b>1.0</b>Dec 14 &middot; One-tap wake log, bedtime, history and trends</li>
+    </ol>
+  </details>
+</div></footer>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{display:grid;place-items:center;align-content:center;min-height:64px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:600;gap:3px}
+nav a[aria-current=page]{color:var(--acc)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;width:min(92vw,420px);z-index:6}
+#toast[hidden]{display:none}
+#toast button{background:var(--sun);color:#262c3c;margin-left:auto}
+#modal{position:fixed;inset:0;background:#0008;display:grid;place-items:end center;z-index:7;padding:16px}
+#modal[hidden]{display:none}
+#modal .card{width:min(100%,520px);margin:0 0 env(safe-area-inset-bottom)}
+#modal .row{margin-bottom:12px}
+#modal .btns{display:flex;gap:8px;flex-wrap:wrap}
+#modal .btns button{flex:1 1 90px}
+#msave{background:var(--sun);color:#262c3c}
+#mnaps .row{margin-bottom:8px}
+#mnaps .rm{flex:0 0 44px;padding:0;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.addnap{width:100%;margin-bottom:12px;background:transparent;border:1px dashed var(--mut)}
+#mdel{background:transparent;border:1px solid var(--line);color:#d6453d}
+</style>
+</div></div>
+<nav>
+  <a href="#wake" data-v="wake"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4.9 6.9l2 2M19.1 6.9l-2 2M3 17h18M7 21h10"/></svg>Wake</a>
+  <a href="#bed" data-v="bed"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Bed</a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>History</a>
+  <a href="#trends" data-v="trends"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Trends</a>
+  <a href="#dreams" data-v="dreams"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg>Dreams</a>
+</nav>
+<div id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="cmsg"><div class="cbox"><p id="cmsg"></p><div class="cbtns"><button id="cno">Cancel</button><button id="cyes">Replace</button></div></div></div>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo">Undo</button></div>
+<div id="modal" hidden><div class="card">
+  <h2 id="mtitle">Edit</h2>
+  <div class="row"><label>Out of bed at<input type="time" id="mwake"></label><label>Bedtime the night before<input type="time" id="mbed"></label></div>
+  <div id="mnaps"></div><button type="button" id="maddnap" class="addnap">+ Add a nap</button>
+  <div class="btns"><button id="mcancel">Cancel</button><button id="mdel">Delete day</button><button id="msave">Save</button></div>
+</div></div>
+
+<style id="theme">
+/* ===== theme tokens: one set per mood, switched by body[data-tab] ===== */
+body{--sky:linear-gradient(172deg,#5D6E8E 0%,#7c82a6 26%,#9A96B4 44%,#E8B89A 60%,#9A96B4 72%,#4A527A 100%);
+  --bg:#25293E;--ink:#F8F9FC;--mut:#D8DCE8;--card:rgba(255,255,255,.14);--line:rgba(255,255,255,.28);
+  --acc:#a48fd6;--miss:rgba(255,255,255,.32);--bedc:#dfe6ff;--navacc:#F3B9A8;--glow:rgba(232,184,154,.55);
+  --cta:linear-gradient(100deg,#E6A89C,#D9929E);--ctaink:#25293E;--ctashadow:#b77983;color-scheme:dark}
+body[data-tab=bed]{--sky:linear-gradient(180deg,#262B47 0%,#2c2f50 38%,#433D63 74%,#6b5470 90%,#9C6D6B 100%);
+  --bg:#262B47;--card:rgba(255,255,255,.08);--line:rgba(210,215,245,.20);--navacc:#C3B3F5;--glow:rgba(195,179,245,.45);
+  --cta:#6E6599;--ctaink:#F4F5FA;--ctashadow:#4a4370}
+body[data-tab=dreams]{--sky:radial-gradient(120% 60% at 85% 25%,rgba(122,72,190,.35),transparent 60%),radial-gradient(90% 50% at 10% 70%,rgba(74,46,122,.55),transparent 65%),linear-gradient(180deg,#141026 0%,#241942 55%,#4A2E7A 100%);
+  --bg:#141026;--card:rgba(36,25,66,.58);--line:rgba(183,148,244,.24);--acc:#B794F4;--navacc:#B794F4;--glow:rgba(183,148,244,.45);--mut:#c9c0de;--ink:#F3EEFC}
+html{background:#25293E}
+html,body{overscroll-behavior:none;overscroll-behavior-y:none;height:100%;overflow:hidden}
+body{padding-bottom:0}
+#scroller{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+#scrollin{position:relative;min-height:100%;display:flex;flex-direction:column}
+#scrollin>main{flex:1 0 auto}
+#scrollin::after{content:"";position:absolute;left:0;right:0;top:100%;height:140px;background:#1b2030}
+.foot{padding-bottom:calc(26px + 84px + env(safe-area-inset-bottom))}
+#dsheet{overscroll-behavior:contain}
+html:has(body[data-tab=bed]){background:#262B47}
+html:has(body[data-tab=dreams]){background:#141026}
+body[data-tab=dreams]{background-color:transparent}
+body,body.dreams{background:transparent;color:var(--ink);font-family:Sora,system-ui,sans-serif}
+body[data-tab=bed]~*{}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--sky);transition:opacity .4s}
+body[data-tab=dreams]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.7;
+  background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 72% 9%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 88% 34%,#e9dcff 50%,transparent 51%),radial-gradient(1px 1px at 32% 46%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 58% 63%,#e9dcff 50%,transparent 51%),radial-gradient(1px 1px at 18% 82%,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 81% 77%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 46% 24%,#fff 50%,transparent 51%);
+  background-size:340px 420px}
+.glass,.card,.clockbox,.seg,.naps button,.big.small,.dnote,.tier4 .mini,.shero{background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+.card{border-radius:22px;box-shadow:0 8px 30px rgba(20,22,45,.18)}
+.mut,.status,.dsaved,.lab{color:var(--mut)}
+input{background:rgba(255,255,255,.10);border-color:var(--line);color:var(--ink);color-scheme:dark}
+h2{color:var(--ink)}
+
+/* header and banner */
+header,body.dreams header{background:transparent;color:var(--ink);border-bottom:0;padding:calc(22px + env(safe-area-inset-top)) 0 14px}
+header b{font-size:30px;font-weight:300;letter-spacing:-.01em}
+#today{color:var(--mut)}
+#streak,body.dreams #streak{background:rgba(255,255,255,.14);border:1px solid var(--line);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.logo{box-shadow:0 0 0 1px rgba(255,255,255,.3),0 0 18px var(--glow)}
+
+/* bottom tab bar */
+nav{background:rgba(24,26,46,.38);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+nav a{position:relative;color:rgba(248,249,252,.62)}
+nav a[aria-current=page]{color:var(--navacc);text-shadow:0 0 12px var(--glow)}
+nav a[aria-current=page]::before{content:"";position:absolute;top:-1px;left:26%;right:26%;height:3px;border-radius:0 0 4px 4px;background:var(--navacc);box-shadow:0 0 16px 2px var(--glow)}
+nav a[aria-current=page] svg{filter:drop-shadow(0 0 6px var(--glow))}
+
+/* clock panels with arcs (Wake: sun, Bed: moon) */
+.hero{padding:14px 0 6px}
+.clockbox{border-radius:28px;padding:18px 14px 18px;margin-bottom:20px;box-shadow:0 10px 40px rgba(20,22,45,.18)}
+.arc{display:block;width:min(100%,300px);margin:0 auto -78px;overflow:visible}
+.arcbg,.arcfg{fill:none;stroke-width:3;stroke-linecap:round}
+.arcbg{stroke:rgba(255,255,255,.22)}
+.arcfg{stroke:url(#none);stroke:#f6c9b5;stroke-dasharray:0 100;filter:drop-shadow(0 0 4px rgba(246,201,181,.8))}
+.arcdot{fill:#ffd9a8;filter:drop-shadow(0 0 8px #ffcf96);transition:opacity .4s}
+#dotw.below{opacity:.35;filter:none}
+.sunrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.sunrow b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+#arcb{stroke:#b9b2f0;filter:drop-shadow(0 0 4px rgba(185,178,240,.8))}
+#dotb{fill:#eceaff;filter:drop-shadow(0 0 8px #c9c3ff)}
+.clock{font-weight:200;font-size:clamp(64px,20vw,96px);letter-spacing:-.02em;text-shadow:0 2px 24px rgba(255,255,255,.18)}
+.clock small{font-weight:300}
+.status{margin:6px 0 0;font-size:15px}
+
+/* buttons */
+.big{background:var(--cta);color:var(--ctaink);box-shadow:0 6px 0 var(--ctashadow),0 12px 30px rgba(20,22,45,.25);border:1px solid rgba(255,255,255,.35)}
+.big:active{box-shadow:0 3px 0 var(--ctashadow)}
+.big.alt{background:#6E6599;color:#F4F5FA;box-shadow:0 6px 0 #4a4370,0 12px 30px rgba(20,22,45,.25)}
+.big.small,.big.alt.small{background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:none;font-weight:600;border-radius:22px}
+.naps button{color:var(--ink);border-radius:999px;min-height:54px}
+.done{color:var(--ink)}
+.done.hit{color:#fff}
+body:not([data-tab=dreams]) main,body:not([data-tab=dreams]) header{text-shadow:0 1px 3px rgba(30,34,62,.35)}
+body:not([data-tab=dreams]) .big{text-shadow:none}
+.row button{background:rgba(255,255,255,.88);color:#25293E;border:0}
+.dprompt{background:linear-gradient(100deg,#b9a0ee,#9278b8);box-shadow:0 0 18px rgba(183,148,244,.35)}
+
+/* history: streak glow hero */
+.shero{position:relative;display:grid;justify-items:center;gap:6px;padding:34px 16px 26px;margin:14px 0 6px;border-radius:28px;overflow:hidden;--g:0}
+.shero .aura{position:absolute;left:50%;top:44%;width:calc(150px + 150px*var(--g));aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,226,190,calc(.10 + .25*var(--g))) 0%,transparent 36%,rgba(255,214,170,calc(.28 + .45*var(--g))) 50%,rgba(198,160,250,calc(.22 + .4*var(--g))) 58%,transparent 72%);filter:blur(7px)}
+.shero .halo{position:absolute;left:50%;top:44%;width:150px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
+  box-shadow:0 0 calc(10px + 30px*var(--g)) rgba(255,214,170,calc(.25 + .5*var(--g))),inset 0 0 calc(8px + 24px*var(--g)) rgba(205,175,255,calc(.2 + .45*var(--g)));border:1.5px solid rgba(255,230,200,calc(.35 + .45*var(--g)))}
+.shero b{position:relative;font-size:96px;font-weight:200;line-height:1;text-shadow:0 0 calc(12px + 26px*var(--g)) rgba(255,226,190,.8)}
+.shero span{position:relative;font-weight:600;font-size:15px;margin-top:18px}
+.seg{border-radius:999px;padding:5px}
+.seg button{border-radius:999px;color:var(--ink)}
+.seg button[aria-pressed=true]{background:linear-gradient(100deg,rgba(230,168,156,.75),rgba(217,146,158,.6));color:#25293E;box-shadow:0 0 16px rgba(232,184,154,.35)}
+.day{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.day .s{color:#eef0f7;opacity:.92}
+.sum:empty{display:none}
+body:not([data-tab=dreams]) .day{background:rgba(60,66,102,.22)}
+.tag{background:rgba(255,255,255,.18);color:var(--ink);border:1px solid var(--line)}
+.tag.hit{background:rgba(255,255,255,.24);color:#fff;border-color:rgba(255,214,190,.8);box-shadow:0 0 10px rgba(232,184,154,.35)}
+.pager button{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.cell{border-color:var(--line);color:var(--ink)}
+.cell.hit{background:var(--acc)}
+.cell.late{background:rgba(255,255,255,.22);color:var(--ink)}
+.cell.today{outline-color:#fff}
+
+/* trends: tiered hierarchy */
+.tier1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:20px;margin-top:16px;border-color:rgba(255,220,190,.55);box-shadow:0 0 30px rgba(232,184,154,.25),0 8px 30px rgba(20,22,45,.18)}
+.big1{display:block;font-size:clamp(46px,13vw,60px);font-weight:300;line-height:1;letter-spacing:-.02em}
+.big1 small{font-size:.5em;font-weight:400;margin:0 4px 0 1px}
+.lab{display:block;font-size:14px;margin-top:6px}
+.spark{display:block;width:100%;height:46px;margin-top:12px;overflow:visible}
+.spark .sl{fill:none;stroke:#ffd7bf;stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px rgba(255,215,191,.8))}
+.spark .sa{fill:rgba(255,215,191,.16);stroke:none}
+.ring{position:relative;width:118px;display:grid;justify-items:center;gap:6px;text-align:center}
+.ring svg{width:110px;height:110px;transform:rotate(-90deg)}
+.rbg,.rfg{fill:none;stroke-width:7}
+.rbg{stroke:rgba(255,255,255,.2)}
+.rfg{stroke:#ffd2a6;stroke-linecap:round;stroke-dasharray:0 100;filter:drop-shadow(0 0 4px rgba(255,210,166,.8))}
+.rin{position:absolute;top:0;width:110px;height:110px;display:grid;place-content:center;line-height:1.1}
+.rin b{font-size:26px;font-weight:600}
+.rin span{font-size:11px;color:var(--mut)}
+.ring small{font-size:12px;color:var(--mut)}
+.tier2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.tier2 .card{margin:0;padding:18px}
+.tier2 b{display:block;font-size:clamp(28px,8vw,36px);font-weight:300;line-height:1.05}
+.tier3{display:flex;align-items:center;gap:16px;padding:14px 18px;margin:0 0 12px;border-radius:999px}
+.tier3>b{font-size:34px;font-weight:300;color:#ffd9a8;text-shadow:0 0 14px rgba(255,210,160,.6);white-space:nowrap}
+.tier3 strong{font-weight:600;font-size:15px}
+.tier3 .lab{margin-top:2px}
+.tier4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.tier4 .mini{border-radius:18px;padding:12px 14px;background:rgba(255,255,255,.08)}
+.tier4 b{display:block;font-size:20px;font-weight:600}
+.tier4 span{font-size:12px;color:var(--mut)}
+.tr{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.3)) center/100% 2px no-repeat}
+.tg{background:#fff}
+
+/* dreams: midnight nebula, no rings */
+.dtitle{display:flex;justify-content:center;align-items:flex-start;gap:4px;margin:4px 0 18px;font-size:46px;font-weight:200;letter-spacing:.01em;
+  background:linear-gradient(180deg,#fff,#d9c6ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.dtitle svg{width:30px;height:30px;fill:#e6dcff;filter:drop-shadow(0 0 6px rgba(183,148,244,.8))}
+.dtitle .sp{fill:#fff}
+.dwrite{background:linear-gradient(135deg,rgba(183,148,244,.34),rgba(74,46,122,.5));border:1px solid rgba(183,148,244,.5);box-shadow:0 0 28px rgba(183,148,244,.28),inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.dwrite:active{box-shadow:0 0 14px rgba(183,148,244,.28)}
+body[data-tab=dreams] .card{background:var(--card);border-color:var(--line);box-shadow:0 0 24px rgba(122,72,190,.18)}
+body[data-tab=dreams] .chip{background:rgba(36,25,66,.6);border-color:var(--line);color:var(--ink)}
+body[data-tab=dreams] .chip[aria-pressed=true],#dsheet .chip[aria-pressed=true]{background:linear-gradient(100deg,rgba(183,148,244,.55),rgba(122,72,190,.65));border-color:#B794F4;color:#fff;box-shadow:0 0 14px rgba(183,148,244,.4)}
+#dsheet .chip.fe[aria-pressed=true],body[data-tab=dreams] .chip.fe[aria-pressed=true]{background:linear-gradient(100deg,#f1c4cf,#e7b5c0);border-color:#f1c4cf;color:#1d1a2b}
+.dentry{border-radius:20px;background:var(--card);border-color:var(--line)}
+.dentry .dt{color:#c9b0fa}
+.cell.has{background:linear-gradient(160deg,#c6a6ff,#9b72e8);color:#fff;box-shadow:0 0 16px rgba(183,148,244,.6);border-color:#d8c4ff}
+.pat .wk i{background:rgba(183,148,244,.14)}
+#dsheet{background:linear-gradient(180deg,#141026 0%,#241942 60%,#4A2E7A 100%)}
+#dstext,#dsheet textarea{background:rgba(36,25,66,.58);border-color:var(--line)}
+.seg3 button{background:rgba(36,25,66,.6);border-color:var(--line);color:var(--ink)}
+.seg3 button[aria-pressed=true]{background:linear-gradient(100deg,rgba(183,148,244,.6),rgba(122,72,190,.7));border-color:#B794F4;box-shadow:0 0 14px rgba(183,148,244,.4)}
+#dsdone{background:linear-gradient(100deg,#b9a0ee,#9278b8)}
+.dbtn{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+#modal .card{background:rgba(38,41,66,.94)}
+#toast{background:rgba(248,249,252,.95);color:#25293E}
+/* ===== Wake: closer match to the reference ===== */
+body{--sky:linear-gradient(180deg,#5a7395 0%,#6b7d9f 16%,#9c93b2 33%,#cfa6ab 43%,#e6b59e 49%,#b9a0b6 56%,#7c82af 68%,#5a6398 84%,#4a5488 100%)}
+header b{font-family:Jost,Sora,sans-serif;font-weight:300;font-size:36px;letter-spacing:.005em}
+#today{white-space:nowrap;font-size:13px}
+header .wrap{align-items:center}
+header .logo{width:40px;height:40px;border-radius:11px}
+.hb{gap:10px;min-width:0}
+#streak{position:relative;padding:7px 13px 7px 32px;font-size:13px;white-space:nowrap;background-position:11px 50%!important;color:#fbe3b4;border-color:rgba(246,207,134,.7);background:rgba(246,207,134,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f6cf86' d='M12 2c1 3.5 5 5.6 5 10.2A5 5 0 0 1 12 17a5 5 0 0 1-5-4.8c0-2 1-3.5 2-4.6.2 1.7 1 2.8 2.2 3.3C11 8.3 11.4 5 12 2z'/%3E%3C/svg%3E") 13px 50%/16px no-repeat;box-shadow:0 0 18px rgba(246,207,134,.35),inset 0 0 10px rgba(246,207,134,.15)}
+#streak::after{content:"";position:absolute;right:-12px;top:-12px;width:34px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='%23ffe2a0' d='M26 4l1.6 4.4L32 10l-4.4 1.6L26 16l-1.6-4.4L20 10l4.4-1.6zM12 0l.8 2.2L15 3l-2.2.8L12 6l-.8-2.2L9 3l2.2-.8zM37 13l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+body[data-tab=bed] #streak,body[data-tab=dreams] #streak{color:#e4dcff;border-color:rgba(183,148,244,.55);background-color:rgba(183,148,244,.14);box-shadow:0 0 16px rgba(183,148,244,.3)}
+body[data-tab=bed] #streak::after,body[data-tab=dreams] #streak::after{display:none}
+body[data-tab=wake] .clockbox{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative;padding:8px 0 6px;margin:0 0 18px}
+body[data-tab=wake] .clockbox::before{content:"";position:absolute;left:10%;right:10%;bottom:-30px;height:120px;background:radial-gradient(50% 60% at 50% 70%,rgba(255,214,170,.45),transparent 70%);pointer-events:none;z-index:-1}
+#v-wake .arc{width:min(100%,350px);margin:0 auto -104px}
+#v-wake .arcbg{stroke:rgba(255,255,255,.28);stroke-width:3.2}
+#arcw{stroke:url(#sung);stroke-width:3.2;filter:drop-shadow(0 0 5px rgba(255,214,170,.85))}
+#dotw{r:8px;fill:#ffd9a2;filter:drop-shadow(0 0 10px #ffd08f) drop-shadow(0 0 3px #fff3d6)}
+#v-wake .clock{font-size:clamp(72px,21vw,92px);font-weight:200;position:relative}
+#v-wake .clock small{font-size:.34em}
+#v-wake .status{font-size:15px;color:#f1f2f8;margin:4px auto 0;max-width:260px}
+.sunrow{display:block;border:0;margin:6px 0 0;padding:0;font-size:12px;color:rgba(241,242,248,.75)}
+.sunrow b{display:inline;font-size:12px;font-weight:600;color:rgba(255,255,255,.9)}
+/* buttons: reference proportions */
+#v-wake .big{min-height:66px;font-size:23px;font-weight:600;border-radius:22px;margin:4px 0 0;background:linear-gradient(180deg,rgba(248,206,212,.96),rgba(232,166,178,.94));color:#4b2a3d;border:1px solid rgba(255,255,255,.6);box-shadow:0 10px 30px rgba(233,160,170,.45),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -6px 14px rgba(210,130,150,.25)}
+#v-wake .big:active{transform:translateY(1px);box-shadow:0 6px 20px rgba(233,160,170,.4),inset 0 1px 0 rgba(255,255,255,.7)}
+#v-wake .done{margin-top:26px;font-size:18px;font-weight:600;color:#fde6d6;display:flex;justify-content:center;align-items:center;gap:8px}
+#v-wake .done::before{content:"";width:22px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffe0b8' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 17a5 5 0 0 1 10 0M3 17h18M6 21h12M12 5v3M4.9 9.9l1.6 1.6M19.1 9.9l-1.6 1.6'/%3E%3C/svg%3E") center/contain no-repeat;flex:none}
+#v-wake .done:empty{display:none}
+.wbar{position:relative;height:10px;margin:14px 0 4px;border-radius:99px;background:rgba(255,255,255,.18)}
+.wbar[hidden]{display:none}
+.wbar i{position:absolute;top:0;bottom:0;border-radius:99px}
+.wbar .ws{left:0;background:linear-gradient(90deg,#aebff0,#d7c6f4);box-shadow:0 0 8px rgba(200,190,250,.6)}
+.wbar .wa{margin-left:6px;background:linear-gradient(90deg,#f6c9c4,#ffe39c);box-shadow:0 0 8px rgba(255,220,160,.7)}
+.wbar .wt{top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:#fff}
+#v-wake .big.small{min-height:64px;font-size:22px;font-weight:600;border-radius:20px;margin-top:26px;color:#fff;background:linear-gradient(180deg,rgba(140,150,210,.42),rgba(110,120,190,.34)) ;border:1px solid rgba(220,225,255,.45);box-shadow:0 6px 22px rgba(50,60,120,.22),inset 0 1px 0 rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+#v-wake .big.small::before{content:"";width:28px;height:28px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d9d6ff' d='M15 3.5a8.5 8.5 0 1 0 6 13.6A7 7 0 0 1 15 3.5z'/%3E%3Cpath fill='%23fff' d='M19 3l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z'/%3E%3C/svg%3E") center/contain no-repeat;flex:none}
+#v-wake .naps{gap:14px;margin-top:16px}
+#v-wake .naps button{min-height:48px;font-size:18px;font-weight:600;color:#fff;background:linear-gradient(180deg,rgba(165,175,235,.5),rgba(125,135,205,.4));border:1px solid rgba(225,230,255,.6);box-shadow:0 4px 18px rgba(60,70,140,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+#v-wake .naps button:disabled{opacity:.6}
+#v-wake .card{background:rgba(110,120,180,.28);border-color:rgba(255,255,255,.3);margin-top:26px}
+#v-wake .card h2{font-size:19px;font-weight:600}
+.dcloud{position:absolute;top:0;right:12px;width:60px;height:52px;z-index:3;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 4px 10px rgba(70,50,140,.35)) drop-shadow(0 0 12px rgba(205,185,255,.4))}
+.dcloud svg{display:block;width:100%;height:100%;overflow:visible}
+.dcloud:active{transform:scale(.94)}
+.dcloud text{font:700 10px Sora,system-ui,sans-serif;fill:#f4eeff;transform-box:fill-box;transform-origin:center}
+.dcloud .z2{font-size:13px}
+@keyframes zz{0%{opacity:0;transform:translate(-2px,5px)}35%{opacity:1}100%{opacity:0;transform:translate(4px,-7px)}}
+.dcloud .z1{animation:zz 2.8s ease-in-out infinite}
+.dcloud .z2{animation:zz 2.8s ease-in-out 1.4s infinite}
+#confirm{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:rgba(12,14,34,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#confirm[hidden]{display:none}
+.cbox{width:min(100%,340px);border-radius:24px;padding:22px 20px 18px;background:rgba(38,41,66,.95);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 50px rgba(8,8,30,.5);text-align:center;color:#F4F5FA}
+.cbox p{margin:0 0 18px;font-size:17px;line-height:1.45}
+.cbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cbtns button{min-height:50px;border-radius:16px;font-weight:600}
+#cno{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#F4F5FA}
+#cyes{background:linear-gradient(180deg,#f6c6cc,#e9a7b2);color:#4b2a3d;border:0}
+
+/* ===== Dream writing screen: soft midnight composer ===== */
+:root{color-scheme:dark}
+#dsheet{color-scheme:dark;background:radial-gradient(70% 40% at 82% 28%,rgba(112,72,172,.22),transparent 70%),radial-gradient(60% 35% at 12% 78%,rgba(82,52,142,.26),transparent 70%),linear-gradient(180deg,#141026 0%,#241942 55%,#352459 100%)}
+#dsheet::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(1px 1px at 14% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 8%,#efe6ff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 90% 40%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 36% 52%,#efe6ff 50%,transparent 51%),radial-gradient(1px 1px at 62% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 20% 88%,#efe6ff 50%,transparent 51%);background-size:360px 460px}
+#dsheet .dshead{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:18px}
+#dsheet #dswhen{text-align:center;color:#F4F5FA;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsback{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:#F4F5FA;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#dsheet #dsdone{min-width:0;min-height:44px;padding:0 22px;border-radius:999px;color:#fff;font-weight:600;background:rgba(183,148,244,.35);border:1px solid rgba(183,148,244,.5);box-shadow:0 0 18px rgba(155,132,216,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#dsheet #dstext{display:block;width:100%;height:42vh;min-height:150px;resize:none;border-radius:20px;border:1px solid rgba(183,148,244,.25);padding:18px 20px;
+  font:19px/32px Sora,system-ui,sans-serif;color:#F2F1F8;caret-color:#B794F4;color-scheme:dark;
+  background-color:rgba(45,34,78,.55);background-image:linear-gradient(to bottom,transparent 30px,rgba(255,255,255,.085) 30px,rgba(255,255,255,.085) 31.2px,transparent 31.2px);
+  background-size:calc(100% - 40px) 32px;background-repeat:repeat-y;background-position:20px 18px;background-attachment:local;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(8,5,26,.35);transition:height .2s}
+#dsheet #dstext::placeholder{color:#A8A3C2}
+#dsheet #dstext:focus{outline:none;border-color:rgba(183,148,244,.42);box-shadow:0 0 0 3px rgba(183,148,244,.1),0 10px 30px rgba(8,5,26,.35)}
+#dsheet .dlab{color:#C4BFE0;font-size:15px;font-weight:600;margin:16px 0 0}
+#dsheet .dlab span{color:#A8A3C2;font-weight:400}
+#dsheet .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:2px 16px 8px;gap:8px;-webkit-overflow-scrolling:touch}
+#dsheet .chips::-webkit-scrollbar{display:none}
+#dsheet .chips .chip{flex:none;min-height:40px;padding:0 16px;font-size:15px;font-weight:500;color:#E6E2F5;background:rgba(45,34,78,.5);border:1px solid rgba(183,148,244,.28);box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#dsheet .chips .chip[aria-pressed=true]{background:rgba(183,148,244,.32);border-color:rgba(205,180,255,.6);color:#fff;box-shadow:0 0 12px rgba(183,148,244,.25)}
+#dsheet .chips input{flex:none;width:8.5em;min-height:40px;font-size:16px;border:1px dashed rgba(183,148,244,.35);background:transparent;color:#F2F1F8;caret-color:#B794F4;color-scheme:dark}
+#dsheet .chips input::placeholder{color:#A8A3C2}
+#dsheet .seg3 button{min-height:44px;font-weight:500;color:#E6E2F5;background:rgba(45,34,78,.5);border:1px solid rgba(183,148,244,.28);box-shadow:none}
+#dsheet .seg3 button[aria-pressed=true]{background:rgba(183,148,244,.32);border-color:rgba(205,180,255,.6);color:#fff;box-shadow:0 0 12px rgba(183,148,244,.25)}
+#dsheet .dsaved{color:#A8A3C2;margin-top:14px}
+#dsheet .ddel{background:transparent;border:1px solid rgba(255,255,255,.12);color:#e6a6b6}
+
+/* ===== Trends "Last 14 nights": tactile 3D pucks in recessed grooves ===== */
+#chart .cr{min-height:34px}
+#chart .tr{height:8px;border-radius:99px;background:rgba(36,40,88,.18);box-shadow:inset 0 1px 2px rgba(22,24,66,.4),inset 0 -1px 0 rgba(255,255,255,.3)}
+#chart .tg{top:-14px;bottom:-14px;width:2px;margin-left:-1px;background:rgba(255,255,255,.85);border-radius:1px;opacity:1;box-shadow:0 0 6px rgba(255,236,214,.7)}
+#chart .bar{top:50%;height:6px;margin-top:-3px;border-radius:99px;
+  background:linear-gradient(90deg,#94a9ea 0%,#ab9fe6 55%,#ecbcc0 100%);
+  box-shadow:0 1px 3px rgba(34,34,90,.35),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 1px rgba(60,50,130,.25)}
+#chart .bar:not(.hit){background:linear-gradient(90deg,#94a9ea 0%,#a9a6c8 70%,#b9b3cc 100%)}
+#chart .dot{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:1;
+  background:radial-gradient(ellipse 62% 40% at 42% 24%,rgba(255,255,255,.78),rgba(255,255,255,0) 72%),linear-gradient(165deg,var(--p1) 0%,var(--p2) 52%,var(--p3) 100%);
+  box-shadow:0 1px 1px rgba(28,26,70,.35),0 4px 9px rgba(28,26,70,.32),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 3px rgba(40,30,96,.32),inset 1px 0 1px rgba(255,255,255,.25);
+  --p1:#ecebf4;--p2:#bdb7d2;--p3:#8d87ab}
+#chart .dot.bd{--p1:#e3ecff;--p2:#a9bdf2;--p3:#6e86cf}
+#chart .dot.hit{--p1:#ffe9dc;--p2:#ecb9c6;--p3:#a88ad8}
+
+
+@media (prefers-reduced-motion:reduce){body::before{transition:none}}
+</style>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const mins=t=>{if(!t)return null;const[h,m]=String(t).split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:null};
+const fmt=t=>{const v=mins(t);if(v==null)return '–';const h=Math.floor(v/60),m=v%60;return (h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
+const fmtM=v=>fmt(pad(Math.floor(v/60))+':'+pad(Math.round(v%60)));
+const fmtD=(s,o)=>pYmd(s).toLocaleDateString(undefined,o||{weekday:'short',month:'short',day:'numeric'});
+const dur=m=>{m=Math.round(m);return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const napMins=n=>{const a=mins(n&&n.start),b=mins(n&&n.end);return a==null||b==null?null:(b-a+1440)%1440};
+const napTotal=e=>((e&&e.naps)||[]).map(napMins).filter(v=>v!=null).reduce((x,y)=>x+y,0);
+const sleepOf=e=>{const w=mins(e&&e.wake),b=mins(e&&e.bed);return w==null||b==null?null:(w-b+1440)%1440};
+
+let days={},target='08:00',store=null,ready=false,migrated=false;
+const tMin=()=>mins(target)??480;
+const isHit=e=>{const w=mins(e&&e.wake);return w!=null&&w<tMin()};
+
+/* ---------- storage: private db, else this device ---------- */
+const LKEY='wakelog.v1';
+const lread=()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}};
+const lwrite=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}};
+const chains={};
+function save(id,obj){
+  if(!store)return;
+  const s=store;
+  chains[id]=(chains[id]||Promise.resolve()).catch(()=>{}).then(()=>obj?s.put(id,obj):s.del(id));
+  chains[id].catch(e=>toast("Couldn't save ("+((e&&e.code)||'error')+')'));
+}
+function apply(all){
+  const next={};
+  for(const[id,v]of Object.entries(all)){
+    if(id==='settings'){if(v&&mins(v.target)!=null)target=v.target}
+    else if(v&&typeof v.date==='string')next[id]=v;
+  }
+  days=next;render();
+}
+function setReady(msg){ready=true;setTimeout(fstat,0);$('wbtn').disabled=false;$('bbtn').disabled=false;$('bbtn2').disabled=false;$('note').textContent=msg||'';tick()}
+function useLocal(){
+  store={mode:'local',
+    put:async(id,o)=>{const a=lread();a[id]=o;lwrite(a);apply(a)},
+    del:async id=>{const a=lread();delete a[id];lwrite(a);apply(a)}};
+  apply(lread());setReady('Saving on this device only.');
+}
+function useDb(db,uid){
+  const col=db.collection('data/users/'+uid);
+  store={mode:'db',put:(id,o)=>col.doc(id).set(o),del:id=>col.doc(id).delete()};
+  const timer=setTimeout(()=>{$('note').textContent="Can't reach your saved log yet. It may be out of date until it connects."},10000);
+  col.onSnapshot(snap=>{
+    const all={};for(const d of snap.docs)all[d.id]=d.data();
+    apply(all);setReady();
+    if(!snap.metadata.fromCache){
+      clearTimeout(timer);$('note').textContent='';
+      if(!migrated){migrated=true;const loc=lread();const ids=Object.keys(loc).filter(k=>!(k in all));
+        ids.forEach(k=>save(k,loc[k]));try{localStorage.removeItem(LKEY)}catch(e){}}
+    }
+  },e=>{clearTimeout(timer);$('note').textContent="Your log couldn't load right now ("+e.code+'). Close and reopen the page to try again.'});
+}
+(async()=>{
+  let tries=0;while(!(window.claude&&window.claude.use)&&tries<30){await new Promise(r=>setTimeout(r,100));tries++}
+  if(!(window.claude&&window.claude.use)){useLocal();return}
+  const real=(async()=>{try{const d=await window.claude.use('db');const u=await window.claude.use('user');const id=u?await u.id():null;return{d,id}}catch(e){return{d:null,id:null}}})();
+  const r=await Promise.race([real,new Promise(res=>setTimeout(()=>res(null),12000))]);
+  if(r&&r.d&&r.id){useDb(r.d,r.id);return}
+  if(!store)useLocal();
+  if(!r){const late=await real;if(late.d&&late.id)useDb(late.d,late.id)}
+})();
+
+/* ---------- toast with undo ---------- */
+let tt=null,undoFn=null;
+function toast(msg,undo){
+  $('tmsg').textContent=msg;undoFn=undo||null;$('tundo').hidden=!undo;$('toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},6000);
+}
+$('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true};
+const snapshot=id=>days[id]?{...days[id]}:null;
+
+/* ---------- wake ---------- */
+$('wbtn').onclick=()=>{
+  if(!ready)return;
+  const now=new Date(),id=ymd(now),prev=snapshot(id);
+  const go=()=>{save(id,{...(prev||{date:id}),wake:hm(now),wakeAt:now.toISOString(),src:'tap'});toast('Logged '+fmt(hm(now)),()=>save(id,prev))};
+  if(prev&&prev.wake)ask(`Replace today's wake time of ${fmt(prev.wake)} with ${fmt(hm(now))}?`,go,`Keep ${fmt(prev.wake)}`);else go();
+};
+$('wform').onsubmit=ev=>{
+  ev.preventDefault();if(!ready)return;
+  const id=$('wdate').value,t=$('wtime').value;if(!id||!t)return;
+  const prev=snapshot(id);
+  save(id,{...(prev||{date:id}),wake:t,src:'manual'});
+  toast('Saved '+fmt(t)+' for '+fmtD(id),()=>save(id,prev));$('wtime').value='';
+};
+
+/* ---------- bed ---------- */
+const nightOfNow=()=>{const n=new Date();return n.getHours()>=12?ymd(n):addDays(ymd(n),-1)};
+const logBed=()=>{
+  if(!ready)return;
+  const now=new Date(),id=addDays(nightOfNow(),1),prev=snapshot(id);
+  const go=()=>{save(id,{...(prev||{date:id}),bed:hm(now),bedAt:now.toISOString()});toast('Bedtime '+fmt(hm(now))+' logged',()=>save(id,prev))};
+  if(prev&&prev.bed)ask(`Replace tonight's bedtime of ${fmt(prev.bed)} with ${fmt(hm(now))}?`,go,`Keep ${fmt(prev.bed)}`);else go();
+};
+/* confirm before overwriting a time that's already logged */
+let cOk=null;
+function ask(msg,ok,noLabel,yesLabel){$('cmsg').textContent=msg;$('cno').textContent=noLabel||'Cancel';$('cyes').textContent=yesLabel||'Replace';cOk=ok;$('confirm').hidden=false;$('cno').focus()}
+const cClose=()=>{$('confirm').hidden=true;cOk=null};
+$('cno').onclick=cClose;
+$('confirm').onclick=ev=>{if(ev.target===$('confirm'))cClose()};
+$('cyes').onclick=()=>{const f=cOk;cClose();if(f)f()};
+$('bbtn').onclick=logBed;$('bbtn2').onclick=logBed;
+
+/* ---------- naps ---------- */
+function openNap(){const t=ymd(new Date());for(const id of [t,addDays(t,-1)]){const e=days[id];if(e&&Array.isArray(e.naps)){const i=e.naps.findIndex(n=>n&&n.start&&!n.end);if(i>=0)return{id,i}}}return null}
+$('nbtn').onclick=()=>{
+  if(!ready||openNap())return;
+  const now=new Date(),id=ymd(now),prev=snapshot(id);
+  save(id,{...(prev||{date:id}),naps:[...((prev&&prev.naps)||[]),{start:hm(now)}]});
+  toast('Nap started at '+fmt(hm(now)),()=>save(id,prev));
+};
+$('nubtn').onclick=()=>{
+  const o=ready&&openNap();if(!o)return;
+  const now=new Date(),prev=snapshot(o.id),naps=prev.naps.map((n,j)=>j===o.i?{...n,end:hm(now)}:n);
+  save(o.id,{...prev,naps});
+  toast('Up from nap · '+dur(napMins(naps[o.i])),()=>save(o.id,prev));
+};
+$('bform').onsubmit=ev=>{
+  ev.preventDefault();if(!ready)return;
+  const n=$('bdate').value,t=$('btime').value;if(!n||!t)return;
+  const id=addDays(n,1),prev=snapshot(id);
+  save(id,{...(prev||{date:id}),bed:t});
+  toast('Bedtime saved for the night of '+fmtD(n),()=>save(id,prev));$('btime').value='';
+};
+
+/* ---------- target ---------- */
+$('target').onchange=()=>{const v=$('target').value;if(!ready||mins(v)==null||v===target)return;target=v;save('settings',{target:v});render()};
+
+/* ---------- edit modal ---------- */
+let editing=null;
+$('v-history').onclick=ev=>{const b=ev.target.closest('[data-id]');if(!b||b.disabled)return;const id=b.dataset.id,e=days[id]||{};editing=id;
+  $('mtitle').textContent=fmtD(id,{weekday:'long',month:'long',day:'numeric'});$('mwake').value=e.wake||'';$('mbed').value=e.bed||'';$('mnaps').innerHTML=((e.naps)||[]).map(napRow).join('');$('modal').hidden=false;$('mwake').focus()};
+const napRow=n=>`<div class="row"><label>Nap start<input type="time" class="ns" value="${esc((n&&n.start)||'')}"></label><label>Woke at<input type="time" class="ne" value="${esc((n&&n.end)||'')}"></label><button type="button" class="rm" aria-label="Remove nap">×</button></div>`;
+$('maddnap').onclick=()=>$('mnaps').insertAdjacentHTML('beforeend',napRow({}));
+$('mnaps').onclick=ev=>{const r=ev.target.closest('.rm');if(r)r.closest('.row').remove()};
+const closeM=()=>{$('modal').hidden=true;editing=null};
+$('mcancel').onclick=closeM;
+$('modal').onclick=ev=>{if(ev.target===$('modal'))closeM()};
+$('msave').onclick=()=>{const id=editing,prev=snapshot(id),w=$('mwake').value,b=$('mbed').value;
+  const naps=[...$('mnaps').querySelectorAll('.row')].map(r=>({start:r.querySelector('.ns').value,end:r.querySelector('.ne').value})).filter(n=>n.start).map(n=>n.end?n:{start:n.start});closeM();
+  save(id,w||b||naps.length?{...(prev||{date:id}),wake:w||null,bed:b||null,naps}:null);toast('Updated '+fmtD(id),()=>save(id,prev))};
+$('mdel').onclick=()=>{const id=editing,prev=snapshot(id);closeM();save(id,null);toast('Deleted '+fmtD(id),()=>save(id,prev))};
+
+/* ---------- stats ---------- */
+function streak(){
+  let d=ymd(new Date());if(!days[d]||!days[d].wake)d=addDays(d,-1);
+  let n=0;while(isHit(days[d])){n++;d=addDays(d,-1)}return n;
+}
+function best(){
+  const ids=Object.keys(days).filter(k=>isHit(days[k])).sort();let b=0,c=0,last=null;
+  for(const k of ids){c=last&&addDays(last,1)===k?c+1:1;b=Math.max(b,c);last=k}return b;
+}
+function rate(n){let h=0;const t=ymd(new Date());for(let i=0;i<n;i++)if(isHit(days[addDays(t,-i)]))h++;return h}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+
+/* ---------- history: list / week / month ---------- */
+let hmode='list',anchor=null;
+try{const m=localStorage.getItem('shwakey.hmode');if(['list','week','month'].includes(m))hmode=m}catch(e){}
+const weekStart=s=>addDays(s,-((pYmd(s).getDay()+6)%7));
+const monthStart=s=>s.slice(0,8)+'01';
+const resetAnchor=()=>{const t=ymd(new Date());anchor=hmode==='week'?weekStart(t):monthStart(t)};
+$('hseg').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;hmode=b.dataset.m;try{localStorage.setItem('shwakey.hmode',hmode)}catch(e){}resetAnchor();render()};
+const shift=n=>{if(hmode==='week')anchor=addDays(anchor,7*n);else{const d=pYmd(anchor);d.setMonth(d.getMonth()+n);anchor=ymd(d)}render()};
+$('hprev').onclick=()=>shift(-1);$('hnext').onclick=()=>shift(1);
+
+const dayRow=(id,future)=>{const e=days[id],sl=sleepOf(e),w=e&&mins(e.wake)!=null;
+  if(!e)return `<li><button class="day empty" data-id="${esc(id)}"${future?' disabled':''}><span class="d">${esc(fmtD(id))}</span><span class="w">–</span><span class="s">${future?'Ahead':'Not logged · tap to add'}</span><span></span></button></li>`;
+  return `<li><button class="day" data-id="${esc(id)}"><span class="d">${esc(fmtD(id))}</span><span class="w">${esc(fmt(e.wake))}</span><span class="s">${sl!=null?esc(dur(sl))+' sleep · ':''}bed ${esc(fmt(e.bed))}${napTotal(e)?' · nap '+esc(dur(napTotal(e))):''}</span>${w?`<span class="tag ${isHit(e)?'hit':''}">${isHit(e)?'Before '+esc(fmt(target)):'Late'}</span>`:'<span></span>'}</button></li>`};
+function summary(range,t){
+  const past=range.filter(k=>k<=t),logged=past.filter(k=>days[k]&&mins(days[k].wake)!=null),hits=past.filter(k=>isHit(days[k])).length;
+  const aw=avg(logged.map(k=>mins(days[k].wake))),as=avg(past.map(k=>sleepOf(days[k])).filter(v=>v!=null));
+  if(!past.length)return 'Nothing to show yet.';
+  return `<b>${hits} of ${past.length}</b> mornings before ${esc(fmt(target))}`+(aw!=null?` · avg wake <b>${esc(fmtM(aw))}</b>`:'')+(as!=null?` · avg sleep <b>${esc(dur(as))}</b>`:'');
+}
+function renderHist(ids){
+  const t=ymd(new Date());if(!anchor)resetAnchor();
+  document.querySelectorAll('#hseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===hmode));
+  $('pager').hidden=hmode==='list';$('cal').hidden=hmode!=='month';$('list').hidden=hmode==='month';
+  if(hmode==='list'){
+    $('hsum').innerHTML='';
+    $('list').innerHTML=ids.length?ids.map(id=>dayRow(id)).join(''):'<li class="mut">Nothing logged yet. Your first morning shows up here.</li>';
+    return;
+  }
+  if(hmode==='week'){
+    const wk=[...Array(7)].map((_,i)=>addDays(anchor,i));
+    $('hlabel').textContent=(anchor===weekStart(t)?'This week · ':'')+fmtD(wk[0],{month:'short',day:'numeric'})+' - '+fmtD(wk[6],{month:'short',day:'numeric'});
+    $('hnext').disabled=wk[6]>=t;
+    $('hsum').innerHTML=summary(wk,t);
+    $('list').innerHTML=wk.map(k=>dayRow(k,k>t)).join('');
+    return;
+  }
+  const d0=pYmd(anchor),n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),lead=(d0.getDay()+6)%7;
+  const md=[...Array(n)].map((_,i)=>addDays(anchor,i));
+  $('hlabel').textContent=d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  $('hnext').disabled=md[n-1]>=t;
+  $('hsum').innerHTML=summary(md,t)+'<br>Lavender = before target · grey = late · outline = not logged';
+  $('cal').innerHTML=['M','T','W','T','F','S','S'].map(h=>`<span class="h">${h}</span>`).join('')+'<span></span>'.repeat(lead)
+    +md.map(k=>{const e=days[k],w=e&&mins(e.wake)!=null,c=w?(isHit(e)?'hit':'late'):'';
+      return `<button class="cell ${c}${k===t?' today':''}" data-id="${esc(k)}"${k>t?' disabled':''}><b>${pYmd(k).getDate()}</b><small>${w?esc(fmt(e.wake).replace(/ [ap]m$/,'')):''}</small></button>`}).join('');
+}
+
+/* ---------- render ---------- */
+function render(){
+  const t=ymd(new Date()),s=streak();
+  $('today').textContent=fmtD(t,{weekday:'long',month:'long',day:'numeric'});
+  $('streak').textContent=s?s+(s===1?' day':'-day')+' streak':'No streak yet';
+  if(document.activeElement!==$('target'))$('target').value=target;
+  if(!$('wdate').value)$('wdate').value=t;
+  if(!$('bdate').value)$('bdate').value=nightOfNow();
+
+  const ids=Object.keys(days).sort().reverse();
+  renderHist(ids);
+
+  const last14=[...Array(14)].map((_,i)=>addDays(t,-i));
+  const aw=avg(last14.map(k=>mins(days[k]&&days[k].wake)).filter(v=>v!=null));
+  const as=avg(last14.map(k=>sleepOf(days[k])).filter(v=>v!=null));
+  const night=b=>b<720?b+1440:b;   // bedtime as minutes after noon of the night before
+  const bedAvg=list=>{const a=avg(list.map(k=>mins(days[k]&&days[k].bed)).filter(v=>v!=null).map(night));return a==null?'–':fmtM(a%1440)};
+  const nl=last14.flatMap(k=>(days[k]&&days[k].naps)||[]).map(napMins).filter(v=>v!=null);
+  const last30=[...Array(30)].map((_,i)=>addDays(t,-i)).filter(k=>days[k]&&days[k].bed&&days[k].wake);
+  const st=[[rate(7)+'/7','before '+fmt(target)+', last 7 days'],[rate(30)+'/30','last 30 days'],[s+' · '+best(),'current · best streak'],[aw!=null?fmtM(aw):'–','average wake, 14 days'],[bedAvg(last14),'average bedtime, 14 days'],[as!=null?dur(as):'–','average sleep, 14 days'],[bedAvg(last30.filter(k=>isHit(days[k]))),'avg bedtime before on-time mornings, 30 days'],[bedAvg(last30.filter(k=>!isHit(days[k]))),'avg bedtime before late mornings, 30 days'],[nl.length,'naps, last 14 days'],[nl.length?dur(avg(nl)):'–','average nap length, 14 days']];
+  // tier 1: sleep + 7-day ring
+  $('tSleep').innerHTML=as!=null?dur(as).replace(/(\d+)h/,'$1<small>h</small>').replace(/(\d+)m$/,'$1<small>m</small>'):'–';
+  const r7=rate(7);$('tRate').textContent=r7+'/7';$('ringfg').style.strokeDasharray=(r7/7*100)+' 100';$('tTarget').textContent='before '+fmt(target)+' target';
+  const sv=last14.slice().reverse().map(k=>sleepOf(days[k])),pts=sv.map((v,i)=>v==null?null:[i/13*140,v]).filter(Boolean);
+  if(pts.length>1){const lo2=Math.min(...pts.map(p=>p[1]))-30,hi2=Math.max(...pts.map(p=>p[1]))+30,y=v=>36-(v-lo2)/(hi2-lo2)*32,line=pts.map(p=>p[0].toFixed(1)+','+y(p[1]).toFixed(1)).join(' ');
+    $('spark').innerHTML=`<polyline class="sa" points="${pts[0][0].toFixed(1)},40 ${line} ${pts[pts.length-1][0].toFixed(1)},40"/><polyline class="sl" points="${line}"/>`}else $('spark').innerHTML='';
+  // tier 2 and 3
+  $('tWake').textContent=aw!=null?fmtM(aw):'–';$('tBed').textContent=bedAvg(last14);
+  $('tStreak').textContent=s+' · '+best();$('t30').textContent=rate(30)+'/30 days on track overall';
+  $('tier4').innerHTML=st.slice(6).map(([b,l])=>`<div class="mini"><b>${esc(b)}</b><span>${esc(l)}</span></div>`).join('');
+  // history streak hero: glow grows with the streak
+  $('snum').textContent=s;$('ssub').textContent=(s===1?'day streak':'day streak')+' · '+ids.filter(k=>days[k].wake).length+' days logged';
+  $('shero').style.setProperty('--g',Math.min(1,s/21).toFixed(3));
+
+  const lo=1200,hi=2040,pc=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  $('chart').innerHTML=last14.slice().reverse().map(k=>{const e=days[k]||{},w=mins(e.wake),b=mins(e.bed),sl=sleepOf(e);
+    const wo=w!=null?w+1440:null,bo=b!=null?night(b):null,c=isHit(e)?'hit':'';
+    const mark=wo!=null&&bo!=null&&wo>bo?`<b class="bar ${c}" style="left:${pc(bo)}%;width:${pc(wo)-pc(bo)}%"></b><b class="dot bd" style="left:${pc(bo)}%"></b><b class="dot ${c}" style="left:${pc(wo)}%"></b>`
+      :(bo!=null?`<b class="dot bd" style="left:${pc(bo)}%"></b>`:'')+(wo!=null?`<b class="dot ${c}" style="left:${pc(wo)}%"></b>`:'');
+    return `<div class="cr"><span>${esc(fmtD(k,{weekday:'short',day:'numeric'}))}</span><div class="tr"><i class="tg" style="left:${pc(tMin()+1440)}%"></i>${mark}</div><span>${sl!=null?esc(dur(sl)):w!=null?esc(fmt(e.wake)):'–'}</span></div>`}).join('')
+    +`<div class="ax"><span></span><div>${[[21,'9p'],[24,'12a'],[27,'3a'],[30,'6a'],[33,'9a']].map(([h,l])=>`<i style="left:${pc(h*60)}%">${l}</i>`).join('')}</div><span></span></div>`
+    +`<p class="mut" style="margin:12px 0 0">Each bar runs from bedtime (periwinkle marker) to wake time. A dawn-pink wake marker means you were up before ${esc(fmt(target))}; grey-lavender means late. The upright line is your target.</p>`;
+  if(!$('v-dreams').hidden)$('dins').innerHTML=insights();   // wake data arrives after the Dreams tab may already be open
+  tick();
+}
+
+/* ---------- real sun path for the Wake arc (NOAA sunrise equation, Acworth GA) ---------- */
+const SUN_LAT=34.066,SUN_LNG=-84.678;let sunKey='',sunVal=null;
+function sunToday(now){const k=ymd(now);if(k===sunKey)return sunVal;
+  const r=Math.PI/180,J0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)/864e5+2440587.5,n=Math.ceil(J0-2451545+0.0008),Js=n-SUN_LNG/360;
+  const M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r)+0.0003*Math.sin(3*M*r),L=(M+C+180+102.9372)%360;
+  const Jt=2451545+Js+0.0053*Math.sin(M*r)-0.0069*Math.sin(2*L*r),dec=Math.asin(Math.sin(L*r)*Math.sin(23.4397*r));
+  const w=Math.acos((Math.sin(-0.833*r)-Math.sin(SUN_LAT*r)*Math.sin(dec))/(Math.cos(SUN_LAT*r)*Math.cos(dec)))/r;
+  const lm=J=>{const d=new Date((J-2440587.5)*864e5);return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+  sunVal={rise:lm(Jt-w/360),noon:lm(Jt),set:lm(Jt+w/360)};sunKey=k;
+  const f=v=>fmtM(Math.round(v));$('srise').textContent=f(sunVal.rise);$('snoon').textContent=f(sunVal.noon);$('sset').textContent=f(sunVal.set);
+  return sunVal}
+/* ---------- live clock ---------- */
+function arc(f,d,p){p=Math.max(0,Math.min(1,p));const a=Math.PI*(1-p);$(f).style.strokeDasharray=(p*100).toFixed(2)+' 100';$(d).setAttribute('cx',(100+88*Math.cos(a)).toFixed(1));$(d).setAttribute('cy',(100-88*Math.sin(a)).toFixed(1))}
+function tick(){
+  const n=new Date(),h=n.getHours(),c=`${h%12||12}:${pad(n.getMinutes())}<small>${h<12?'am':'pm'}</small>`;
+  $('clock').innerHTML=c;$('clock2').innerHTML=c;
+  const nmA=h*60+n.getMinutes(),sun=sunToday(n),sp=(nmA-sun.rise)/(sun.set-sun.rise);arc('arcw','dotw',sp);$('dotw').classList.toggle('below',sp<0||sp>1);arc('arcb','dotb',((nmA-1140+1440)%1440)/480);
+  const id=ymd(n),e=days[id],nm=h*60+n.getMinutes(),tm=tMin();
+  if(e&&e.wake){
+    const hit=isHit(e);$('wdone').className='done'+(hit?' hit':'');
+    $('wdone').textContent='Today: '+fmt(e.wake)+(hit?' · before '+fmt(target):' · '+(mins(e.wake)-tm)+' min past '+fmt(target));
+    $('wstatus').textContent='Logged. Tap again to replace with now.';
+    $('wbtn').textContent='Replace with '+fmt(hm(n));
+    {const lo=300,hi=720,q=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),w=mins(e.wake);$('wbar').hidden=false;
+     $('wbs').style.width=q(w)+'%';$('wba').style.left=q(w)+'%';$('wba').style.width=Math.max(0,q(nm)-q(w))+'%';$('wbt').style.left=q(tm)+'%'}
+  }else{
+    $('wdone').textContent='';$('wbar').hidden=true;
+    $('wstatus').textContent=!ready?'Opening your log…':nm<tm?(tm-nm)+' min until '+fmt(target):'Past '+fmt(target)+'. Log it anyway.';
+    $('wbtn').textContent="I'm up · "+fmt(hm(n));
+  }
+  const bid=addDays(nightOfNow(),1),be=days[bid],last=days[id];
+  $('bstatus').textContent='Counts toward '+fmtD(bid,{weekday:'long'})+' morning';
+  $('bbtn').textContent='Going to bed · '+fmt(hm(n));
+  const on=openNap();
+  if(ready){$('nbtn').disabled=!!on;$('nubtn').disabled=!on}
+  $('nbtn').textContent=on?'Napping since '+fmt(days[on.id].naps[on.i].start):'Start nap';
+  $('nubtn').textContent=on?'Up from nap · '+dur((nm-mins(days[on.id].naps[on.i].start)+1440)%1440):'Up from nap';
+  $('bbtn2').textContent=be&&be.bed?'Bedtime logged · '+fmt(be.bed):'Going to bed · '+fmt(hm(n));
+  const sl=sleepOf(last);
+  $('bdone').textContent=be&&be.bed?'Logged '+fmt(be.bed)+' for tonight':sl!=null?'Last night: '+dur(sl)+' of sleep':'';
+}
+setInterval(tick,1000);
+
+
+/* ---------- dreams: kept on this device only ---------- */
+const DK='shwakey.dream.',DMETA='shwakey.dreams.meta';
+let dreams={},dmeta={},dfilter=null,ddate=null,dcm=null,dsId=null,dsOpen=false,localOK=true,pendingRestore=null;
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function dload(){dreams={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(DK)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.id&&typeof v.created==='string')dreams[v.id]=v}}
+  dmeta=JSON.parse(localStorage.getItem(DMETA)||'{}')||{};localStorage.setItem('shwakey.probe','1');localStorage.removeItem('shwakey.probe');localOK=true}catch(e){localOK=false}}
+function dput(e){dreams[e.id]=e;try{localStorage.setItem(DK+e.id,JSON.stringify(e));localOK=true}catch(err){localOK=false}$('dlocal').hidden=localOK}
+function ddel(id){delete dreams[id];try{localStorage.removeItem(DK+id)}catch(e){}}
+function dmetaSave(){try{localStorage.setItem(DMETA,JSON.stringify(dmeta))}catch(e){}}
+const dsorted=()=>Object.values(dreams).sort((a,b)=>b.created.localeCompare(a.created));
+const dday=e=>ymd(new Date(e.created));
+function dreamToday(){const t=ymd(new Date());return Object.values(dreams).some(e=>dday(e)===t)}
+/* labels: fixed feelings (plus your own), intensity, freeform themes */
+const FEEL=['Joyful','Calm','Excited','Curious','Confused','Anxious','Scared','Sad','Angry','Lonely'];
+const INT=['','Faint','Clear','Intense'];
+function countBy(field){const c={};for(const e of Object.values(dreams))for(const t of e[field]||[])c[t]=(c[t]||0)+1;return c}
+function allTags(){const c=countBy('tags');return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b))}
+function allFeel(){const c=countBy('feelings');return [...FEEL,...Object.keys(c).filter(f=>!FEEL.includes(f)).sort((a,b)=>c[b]-c[a]||a.localeCompare(b))]}
+function usedFeel(){const c=countBy('feelings');return allFeel().filter(f=>c[f])}
+const stamp=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+fmt(hm(d))};
+const canonIn=(list,v)=>{v=v.trim().replace(/\s+/g,' ').slice(0,40);if(!v)return '';return list.find(t=>t.toLowerCase()===v.toLowerCase())||v};
+const isBlank=e=>!e.text.trim()&&!(e.tags||[]).length&&!(e.feelings||[]).length&&!e.intensity;
+const entryCard=e=>{const fl=[...(e.feelings||[]),...(e.intensity?[INT[e.intensity]]:[])];
+  return `<button class="dentry" data-did="${esc(e.id)}"><span class="when">${esc(stamp(e.created))}</span><span class="txt">${esc(e.text.trim()||'(no text)')}</span>${fl.length?`<span class="df">${esc(fl.join(' · '))}</span>`:''}${(e.tags||[]).length?`<span class="dt">${esc(e.tags.join(' · '))}</span>`:''}</button>`};
+
+/* the writing sheet: new dreams and past ones open here; every keystroke is saved */
+function edit(patch){
+  const now=new Date().toISOString();let e=dsId&&dreams[dsId];
+  if(!e){e={id:rid(),created:now,text:'',tags:[],feelings:[],intensity:0};dsId=e.id}   // timestamp = first keystroke or tap
+  dput({...e,...patch,updated:now});drawDS();
+}
+function openDS(id,write){
+  dsId=id&&dreams[id]?id:null;dsOpen=true;dsNew=!dsId;
+  const t=$('dstext');t.value=dsId?dreams[dsId].text:'';drawDS();$('dsheet').hidden=false;$('dsheet').scrollTop=0;
+  document.body.classList.add('dreams');
+  if(write){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}
+}
+const chipRow=(all,on,attr,cls,addId,ph)=>[...new Set([...all,...on])].map(t=>`<button class="chip ${cls}" ${attr}="${esc(t)}" aria-pressed="${on.includes(t)}">${esc(t)}</button>`).join('')
+  +`<input id="${addId}" placeholder="${ph}" enterkeyhint="done" autocomplete="off">`;
+function drawDS(){const e=dsId&&dreams[dsId];
+  $('dswhen').textContent=dsNew||!e?'New dream':stamp(e.created);
+  if(document.activeElement!==$('dsfeeladd'))$('dsfeel').innerHTML=chipRow(allFeel(),(e&&e.feelings)||[],'data-feel','fe','dsfeeladd','+ Feeling');
+  $('dsint').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!e&&e.intensity===+b.dataset.i));
+  if(document.activeElement!==$('dstagadd'))$('dstags').innerHTML=chipRow(allTags(),(e&&e.tags)||[],'data-tag','','dstagadd','+ Theme');
+  $('dssaved').textContent=e?(localOK?'Started '+stamp(e.created)+' · saved on this phone':'Not saved'):'Saves as you type.'}
+function closeDS(){if(!dsOpen)return;dsOpen=false;const e=dsId&&dreams[dsId];
+  if(e&&isBlank(e))ddel(e.id);    // nothing written or picked: leave no empty entry
+  dsId=null;$('dstext').blur();$('dsheet').hidden=true;renderDreams()}
+$('dwrite').onclick=()=>openDS(null,true);
+$('dstext').oninput=()=>edit({text:$('dstext').value});
+$('dsdone').onclick=closeDS;$('dsback').onclick=closeDS;
+let dsNew=false;
+/* keep "How did it feel?" visible above the iOS keyboard while typing */
+function fitDS(){const t=$('dstext'),vv=window.visualViewport;
+  if(!dsOpen||!vv||document.activeElement!==t||vv.height>window.innerHeight*.8){t.style.height='';return}
+  t.style.height=Math.max(150,Math.round(vv.height-80-122))+'px';$('dsheet').scrollTop=0;window.scrollTo(0,0)}
+$('dstext').addEventListener('focus',()=>setTimeout(fitDS,350));$('dstext').addEventListener('blur',()=>setTimeout(fitDS,50));
+if(window.visualViewport)visualViewport.addEventListener('resize',fitDS);
+$('dsdel').onclick=()=>{const e=dsId&&dreams[dsId];if(!e){closeDS();return}const prev={...e};ddel(e.id);dsId=null;closeDS();
+  toast('Dream deleted',()=>{dput(prev);renderDreams()})};
+const toggle=(list,t)=>list.includes(t)?list.filter(x=>x!==t):[...list,t];
+const cur=f=>((dsId&&dreams[dsId]&&dreams[dsId][f])||[]);
+$('dsfeel').onclick=ev=>{const b=ev.target.closest('[data-feel]');if(b)edit({feelings:toggle(cur('feelings'),b.dataset.feel)})};
+$('dstags').onclick=ev=>{const b=ev.target.closest('[data-tag]');if(b)edit({tags:toggle(cur('tags'),b.dataset.tag)})};
+$('dsint').onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const e=dsId&&dreams[dsId],i=+b.dataset.i;edit({intensity:e&&e.intensity===i?0:i})};
+document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const id=ev.target.id;if(id!=='dstagadd'&&id!=='dsfeeladd')return;ev.preventDefault();
+  const feel=id==='dsfeeladd',f=feel?'feelings':'tags',v=canonIn(feel?allFeel():allTags(),ev.target.value);ev.target.value='';if(!v)return;
+  if(!cur(f).includes(v))edit({[f]:[...cur(f),v]});ev.target.blur();drawDS();$(id).focus()});
+
+/* patterns: each feeling's and theme's weeks over the last 12 weeks */
+const matchF=(e,f)=>f[0]==='f'?(e.feelings||[]).includes(f.slice(2)):(e.tags||[]).includes(f.slice(2));
+function patterns(){
+  const t=ymd(new Date()),w0=addDays(weekStart(t),-77);
+  const idx=e=>{const w=weekStart(dday(e));return w<w0?-1:Math.round((pYmd(w)-pYmd(w0))/6048e5)};
+  const list=Object.values(dreams);
+  if(!list.length)return '<p class="mut" style="margin:0">Patterns show up once a few dreams are logged.</p>';
+  const row=(label,key,col)=>{const arr=key?list.filter(e=>matchF(e,key)):list,c=Array(12).fill(0);for(const e of arr){const i=idx(e);if(i>=0&&i<12)c[i]++}const mx=Math.max(1,...c);
+    return `<button class="pat"${key?` data-ptag="${esc(key)}" aria-pressed="${dfilter===key}"`:' disabled'}><b>${esc(label)}</b><span class="wk">${c.map(n=>`<i style="${n?`background:${col};opacity:${(.35+.65*n/mx).toFixed(2)}`:''}"></i>`).join('')}</span><em>${arr.length}</em></button>`};
+  const fe=usedFeel(),th=allTags();
+  return row('All dreams',null,'var(--acc)')
+    +(fe.length?'<h3 class="dlab">Feelings</h3>'+fe.map(f=>row(f,'f:'+f,'#e7b5c0')).join(''):'')
+    +(th.length?'<h3 class="dlab">Themes</h3>'+th.map(x=>row(x,'t:'+x,'var(--acc)')).join(''):'')
+    +`<p class="mut" style="margin:8px 0 0">Oldest week on the left, this week on the right. The number is the all-time count. Tap a row to show only those dreams.</p>`;
+}
+$('dpatrows').onclick=ev=>{const b=ev.target.closest('[data-ptag]');if(!b)return;dfilter=dfilter===b.dataset.ptag?null:b.dataset.ptag;ddate=null;renderDreams();$('dlisthead').scrollIntoView({block:'start',behavior:'smooth'})};
+$('dfilter').onclick=ev=>{if(ev.target.closest('[data-cleardate]')){ddate=null;renderDreams();return}const b=ev.target.closest('[data-f]');if(!b)return;dfilter=b.dataset.f||null;renderDreams()};
+
+/* dreams and sleep: join each dream to the night before it in the wake log */
+function insights(){
+  const nightM=b=>b<720?b+1440:b;
+  const pairs=Object.values(dreams).map(e=>{const d=days[dday(e)];return{e,sl:sleepOf(d),bd:d&&mins(d.bed)}}).filter(p=>p.sl!=null);
+  if(pairs.length<3)return '<p class="mut" style="margin:0">Once three or more dreams line up with a logged bedtime and wake time, this shows how your sleep relates to what you dream.</p>';
+  const allNights=Object.values(days).map(sleepOf).filter(v=>v!=null);
+  const line=(label,ps)=>{const s=avg(ps.map(p=>p.sl)),b=avg(ps.filter(p=>p.bd!=null).map(p=>nightM(p.bd)));
+    return `<div class="irow${ps.length<5?' thin':''}"><b>${esc(label)}</b><span>${esc(dur(s))}</span><span>${b!=null?esc(fmtM(b%1440)):'–'}</span><em>${ps.length}</em></div>`};
+  const head='<div class="irow ih"><span></span><span>Sleep</span><span>Bedtime</span><em>n</em></div>';
+  const fe=usedFeel().map(f=>[f,pairs.filter(p=>(p.e.feelings||[]).includes(f))]).filter(x=>x[1].length);
+  const it=[1,2,3].map(i=>[INT[i],pairs.filter(p=>p.e.intensity===i)]).filter(x=>x[1].length);
+  return `<p style="margin:0 0 12px">Before a remembered dream you slept <b>${esc(dur(avg(pairs.map(p=>p.sl))))}</b> on average, against <b>${esc(dur(avg(allNights)))}</b> across all logged nights.</p>`
+    +(fe.length?'<h3 class="dlab">By feeling</h3>'+head+fe.map(([f,ps])=>line(f,ps)).join(''):'')
+    +(it.length?'<h3 class="dlab">By intensity</h3>'+head+it.map(([f,ps])=>line(f,ps)).join(''):'')
+    +'<p class="mut" style="margin:10px 0 0">Faded rows have fewer than 5 dreams: too few to read much into yet.</p>';
+}
+
+/* dream calendar: expandable month grid */
+function drawCal(){
+  const t=ymd(new Date());if(!dcm)dcm=monthStart(t);
+  const d0=pYmd(dcm),n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),lead=(d0.getDay()+6)%7;
+  const md=[...Array(n)].map((_,i)=>addDays(dcm,i)),cnt={};for(const e of Object.values(dreams)){const k=dday(e);cnt[k]=(cnt[k]||0)+1}
+  const tot=md.reduce((a,k)=>a+(cnt[k]||0),0),mname=d0.toLocaleDateString(undefined,{month:'long'});
+  $('dcalsum').textContent=tot+' dream'+(tot===1?'':'s')+' in '+mname;
+  $('dclabel').textContent=d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  $('dcnext').disabled=md[n-1]>=t;
+  $('dcgrid').innerHTML=['M','T','W','T','F','S','S'].map(h=>`<span class="h">${h}</span>`).join('')+'<span></span>'.repeat(lead)
+    +md.map(k=>{const c=cnt[k]||0;return `<button class="cell${c?' has':''}${k===t?' today':''}" data-dday="${k}"${c?'':' disabled'} aria-label="${esc(fmtD(k))}${c?', '+c+' dream'+(c===1?'':'s'):''}"><b>${pYmd(k).getDate()}</b><small>${c>1?c:''}</small></button>`}).join('');
+}
+$('dcprev').onclick=()=>{const d=pYmd(dcm);d.setMonth(d.getMonth()-1);dcm=ymd(d);drawCal()};
+$('dcnext').onclick=()=>{const d=pYmd(dcm);d.setMonth(d.getMonth()+1);dcm=ymd(d);drawCal()};
+$('dcgrid').onclick=ev=>{const b=ev.target.closest('[data-dday]');if(!b||b.disabled)return;const k=b.dataset.dday,on=dsorted().filter(e=>dday(e)===k);
+  if(on.length===1){openDS(on[0].id);return}
+  ddate=k;dfilter=null;renderDreams();$('dlisthead').scrollIntoView({block:'start',behavior:'smooth'})};
+$('dcal').addEventListener('toggle',()=>{dmeta.calOpen=$('dcal').open;dmetaSave()});
+
+function backupDue(){const n=new Date();return ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()>=15?15:1))}
+function renderDreams(){
+  $('dlocal').hidden=localOK;
+  const c=Object.values(dreams).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''))[0];
+  $('dresume').innerHTML=c&&Date.now()-Date.parse(c.updated)<30*60e3?`<p class="mut" style="margin:0 0 6px">Pick up where you left off</p>`+entryCard(c).replace('data-did','data-resume'):'';
+  $('dpatrows').innerHTML=patterns();
+  $('dins').innerHTML=insights();
+  const keys=[...usedFeel().map(f=>'f:'+f),...allTags().map(t=>'t:'+t)];if(dfilter&&!keys.includes(dfilter))dfilter=null;
+  $('dfilter').innerHTML=(ddate?`<button class="chip" data-cleardate aria-pressed="true">${esc(fmtD(ddate,{month:'short',day:'numeric'}))} ×</button>`:'')
+    +(keys.length?`<button class="chip" data-f="" aria-pressed="${!dfilter}">All</button>`+keys.map(k=>`<button class="chip${k[0]==='f'?' fe':''}" data-f="${esc(k)}" aria-pressed="${dfilter===k}">${esc(k.slice(2))}</button>`).join(''):'');
+  const list=dsorted().filter(e=>(!dfilter||matchF(e,dfilter))&&(!ddate||dday(e)===ddate));
+  $('dlist').innerHTML=list.length?list.map(e=>`<li>${entryCard(e)}</li>`).join('')
+    :`<li class="mut">${dfilter||ddate?'No dreams match that.':'Nothing yet. Your first dream will show up here.'}</li>`;
+  drawCal();
+  fstat();
+  const n=Object.keys(dreams).length,lb=dmeta.lastBackup;
+  $('dstatus').textContent=`${n} dream${n===1?'':'s'}, saved on this phone only. `+(lb?'Last backup '+fmtD(lb,{month:'short',day:'numeric'})+'.':'No backup yet.');
+  $('drestore').innerHTML=pendingRestore?`<div class="dnote"><span>Add ${pendingRestore.entries.length} dream${pendingRestore.entries.length===1?'':'s'} from the backup of ${esc(String(pendingRestore.saved||'').slice(0,10)||'that file')}? Dreams already on this phone are kept.</span><button id="drok">Restore</button><button class="x" id="drno" aria-label="Cancel">×</button></div>`:'';
+}
+function enterDreams(){renderDreams()}
+$('dlist').onclick=ev=>{const b=ev.target.closest('[data-did]');if(b)openDS(b.dataset.did)};
+$('dresume').onclick=ev=>{const b=ev.target.closest('[data-resume]');if(b)openDS(b.dataset.resume,true)};
+$('dprompt').onclick=ev=>{ev.preventDefault();location.hash='dreams';openDS(null,true)};
+
+/* backup and restore, like Daybook */
+/* one backup file with everything: wake log, bedtimes, naps, target, dreams */
+async function saveFile(name,data){
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data});return 'saved'}catch(e){return 'cancel'}}
+  try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'saved'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'saved'}catch(e){}
+  try{await navigator.clipboard.writeText(data);return 'copied'}catch(e){return 'fail'}
+}
+async function dbackup(){
+  const data=JSON.stringify({app:'shwakey',format:1,saved:new Date().toISOString(),days,settings:{target},dreams:dsorted()},null,1);
+  const r=await saveFile('shwakey-backup-'+ymd(new Date())+'.json',data);
+  if(r==='saved'||r==='copied'){dmeta.lastBackup=ymd(new Date());dmetaSave();renderDreams();fstat();toast(r==='saved'?'Backup saved':'Backup copied. Paste it into a note to keep it.')}
+  else toast(r==='cancel'?'Backup cancelled':'Saving a file is not available here');
+}
+function restoreAll(o){
+  const ds=o.days&&typeof o.days==='object'?Object.entries(o.days).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object'):[];
+  const dr=Array.isArray(o.dreams)?o.dreams.filter(e=>e&&typeof e.id==='string'&&typeof e.created==='string'&&typeof e.text==='string'):[];
+  ask(`Add ${ds.length} logged day${ds.length===1?'':'s'} and ${dr.length} dream${dr.length===1?'':'s'} from the backup of ${String(o.saved||'').slice(0,10)||'that file'}? Anything already here is kept.`,()=>{
+    let n=0;for(const [k,v] of ds){const cur=days[k];const keep=cur?Object.fromEntries(Object.entries(cur).filter(([,x])=>x!=null&&!(Array.isArray(x)&&!x.length))):{};
+      const m={...v,...keep,date:k};if(JSON.stringify(m)!==JSON.stringify(cur||{})){save(k,m);n++}}
+    let m2=0;for(const e of dr){const cur=dreams[e.id];if(!cur||(e.updated||'')>(cur.updated||'')){dput({id:e.id,created:e.created,updated:e.updated||e.created,text:e.text,tags:Array.isArray(e.tags)?e.tags.filter(t=>typeof t==='string'):[],feelings:Array.isArray(e.feelings)?e.feelings.filter(t=>typeof t==='string'):[],intensity:[1,2,3].includes(e.intensity)?e.intensity:0});m2++}}
+    if(o.settings&&mins(o.settings.target)!=null&&!days.settings&&target==='08:00'&&o.settings.target!=='08:00'){target=o.settings.target;save('settings',{target})}
+    renderDreams();render();toast(`Restored ${n} day${n===1?'':'s'} and ${m2} dream${m2===1?'':'s'}`)},'Cancel','Restore');
+}
+$('dbackup').onclick=dbackup;$('dremindgo').onclick=dbackup;$('dremindgo').onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();dbackup()}};
+$('dremindx').onclick=()=>{dmeta.hide=ymd(new Date());dmetaSave();fstat()};
+$('dfile').onchange=ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(e){}
+    if(o&&o.app==='shwakey'){restoreAll(o);return}
+    if(!o||o.app!=='shwakey-dreams'||!Array.isArray(o.entries)){toast("That file isn't a Shwakey backup");return}
+    o.entries=o.entries.filter(e=>e&&typeof e.id==='string'&&typeof e.created==='string'&&typeof e.text==='string');pendingRestore=o;renderDreams()})};
+$('drestore').onclick=ev=>{if(ev.target.id==='drno'){pendingRestore=null;renderDreams()}
+  if(ev.target.id==='drok'&&pendingRestore){let n=0;for(const e of pendingRestore.entries){const cur=dreams[e.id];
+      if(!cur||(e.updated||'')>(cur.updated||'')){dput({id:e.id,created:e.created,updated:e.updated||e.created,text:e.text,tags:Array.isArray(e.tags)?e.tags.filter(t=>typeof t==='string'):[],feelings:Array.isArray(e.feelings)?e.feelings.filter(t=>typeof t==='string'):[],intensity:[1,2,3].includes(e.intensity)?e.intensity:0});n++}}
+    pendingRestore=null;renderDreams();toast(n?'Restored '+n+' dream'+(n===1?'':'s'):'Everything in that file is already here')}};
+addEventListener('storage',ev=>{if(ev.key&&ev.key.startsWith('shwakey.dream')){dload();if(!dsOpen)renderDreams()}});
+function fstat(){const lb=dmeta.lastBackup,any=Object.keys(dreams).length||Object.keys(days).length;$('dremind').hidden=!any||(lb||'')>=backupDue()||dmeta.hide===ymd(new Date());$('fstatus').textContent=(store&&store.mode==='db'?'Wake log saved to your Claude account · Dreams saved on this phone':'Everything is saved on this phone')+' · '+(lb?'Last backup '+fmtD(lb,{month:'short',day:'numeric'}):'No backup yet')}
+$('fbackup').onclick=dbackup;
+$('ffile').onchange=ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(f){f.text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){}if(o&&o.app==='shwakey')restoreAll(o);else if(o&&o.app==='shwakey-dreams'&&Array.isArray(o.entries)){pendingRestore={...o,entries:o.entries.filter(e=>e&&typeof e.id==='string'&&typeof e.created==='string'&&typeof e.text==='string')};location.hash='dreams';renderDreams()}else toast("That file isn't a Shwakey backup")})}};
+dload();fstat();
+if(dmeta.calOpen)$('dcal').open=true;
+
+
+/* ---------- gentle rubber band at the top and bottom: the sky shows through, then springs back ---------- */
+{const sc=$('scroller'),inn=$('scrollin'),MAX=90;let yE=null,pull=0,dir=0;
+ const atTop=()=>sc.scrollTop<=0,atBot=()=>sc.scrollTop+sc.clientHeight>=sc.scrollHeight-1;
+ const release=()=>{yE=null;dir=0;if(pull){inn.style.transition='transform .5s cubic-bezier(.22,1.2,.36,1)';inn.style.transform='';pull=0}};
+ sc.addEventListener('touchstart',e=>{yE=null;dir=0;if(e.touches.length===1){inn.style.transition='none'}},{passive:true});
+ sc.addEventListener('touchmove',e=>{if(e.touches.length!==1||dsOpen||!$('modal').hidden)return;const y=e.touches[0].clientY;
+   if(yE===null){yE=y;return}
+   const dy=y-yE;
+   if(!dir){if(dy>0&&atTop())dir=1;else{yE=y;return}}   // top only: the bottom stays put
+   const d=Math.max(0,dir*dy);
+   if(d===0){if(pull){pull=0;inn.style.transform=''}dir=0;yE=y;return}
+   e.preventDefault();pull=dir*MAX*(1-1/(d*.5/MAX+1));inn.style.transform='translateY('+pull.toFixed(1)+'px)'},{passive:false});
+ sc.addEventListener('touchend',release,{passive:true});sc.addEventListener('touchcancel',release,{passive:true});}
+/* ---------- tabs ---------- */
+const views=['wake','bed','history','trends','dreams'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'wake';
+  for(const k of views)$('v-'+k).hidden=k!==v;
+  document.body.classList.toggle('dreams',v==='dreams');document.body.dataset.tab=v;if(v!=='dreams')closeDS();else enterDreams();
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)&&a.setAttribute('aria-current','page'));$('scroller').scrollTop=0}
+addEventListener('hashchange',route);route();render();
+}
+</script>
+</body></html>
