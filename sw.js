@@ -1,5 +1,5 @@
 // Shwakey service worker: keeps the app working offline. tools/build.py rewrites VERSION.
-const VERSION='33cb8b8da1ee';
+const VERSION='a5f63485072b';
 const CACHE='shwakey-'+VERSION;
 const FILES=['./','index.html','logo.jpg','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
