@@ -33,7 +33,7 @@ s = s[:start] + ("setTimeout(()=>{useLocal();try{navigator.storage&&navigator.st
 sub("apply(lread());setReady('Saving on this device only.');", "apply(lread());setReady('');")
 
 # 3. Offline: register the service worker
-sub('</body>', "<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>\n</body>")
+sub('</body>', "<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}))}</script>\n</body>")
 
 (root / 'index.html').write_text(s, encoding='utf-8')
 
