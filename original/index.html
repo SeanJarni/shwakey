@@ -306,8 +306,10 @@ body.dreams ::selection{background:#9278b8;color:#fff}
 <footer class="foot"><div class="wrap">
   <div class="fnav"><button id="fbackup">Back up everything</button><label class="frest">Restore from file<input type="file" id="ffile" accept=".json,application/json" hidden></label></div>
   <p class="fmeta" id="fstatus"></p>
-  <details class="fver"><summary><span>&copy; 2026 Sean Jarnagin</span><span>Version 2.13 &middot; Atlanta, GA &#8250;</span></summary>
+  <details class="fver"><summary><span>&copy; 2026 Sean Jarnagin</span><span>Version 2.15 &middot; Atlanta, GA &#8250;</span></summary>
     <ol>
+      <li><b>2.15</b>Dec 22 &middot; Dream editor: Back and Done drop below the clock and battery on the Home Screen app</li>
+      <li><b>2.14</b>Dec 22 &middot; Dream editor: Done and Back sit lower and stay in reach while typing</li>
       <li><b>2.13</b>Dec 19 &middot; Home Screen fixes: tab bar sits at the bottom, time boxes fit their cards</li>
       <li><b>2.12</b>Dec 17 &middot; Back up and restore everything in one file</li>
       <li><b>2.11</b>Dec 16 &middot; Asks before replacing a logged wake time or bedtime</li>
@@ -638,6 +640,13 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
 #target{text-align:center}#target::-webkit-date-and-time-value{text-align:center}
 @media all and (display-mode:standalone){html,body{height:calc(100% + env(safe-area-inset-top))}}
+
+/* 2.14: dream editor top bar sits lower, stays pinned while you scroll, and follows the keyboard */
+#dsheet{padding-top:0}
+#dsheet .dshead{position:sticky;top:0;z-index:2;margin:0 -16px 18px;padding:max(28px,calc(14px + env(safe-area-inset-top))) 16px 10px;background:rgba(20,16,38,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+@media all and (display-mode:standalone){#dsheet .dshead{padding-top:calc(12px + max(env(safe-area-inset-top),54px))}}
+#dsheet #dsdone{min-height:48px;padding:0 24px}
+#dsheet .dsback{width:48px;height:48px}
 </style>
 <script>
 {
@@ -973,7 +982,7 @@ function edit(patch){
 }
 function openDS(id,write){
   dsId=id&&dreams[id]?id:null;dsOpen=true;dsNew=!dsId;
-  const t=$('dstext');t.value=dsId?dreams[dsId].text:'';drawDS();$('dsheet').hidden=false;$('dsheet').scrollTop=0;
+  const t=$('dstext');t.value=dsId?dreams[dsId].text:'';drawDS();$('dsheet').hidden=false;$('dsheet').scrollTop=0;pinDS();
   document.body.classList.add('dreams');
   if(write){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}
 }
@@ -987,17 +996,20 @@ function drawDS(){const e=dsId&&dreams[dsId];
   $('dssaved').textContent=e?(localOK?'Started '+stamp(e.created)+' · saved on this phone':'Not saved'):'Saves as you type.'}
 function closeDS(){if(!dsOpen)return;dsOpen=false;const e=dsId&&dreams[dsId];
   if(e&&isBlank(e))ddel(e.id);    // nothing written or picked: leave no empty entry
-  dsId=null;$('dstext').blur();$('dsheet').hidden=true;renderDreams()}
+  dsId=null;$('dstext').blur();$('dsheet').hidden=true;pinDS();renderDreams()}
 $('dwrite').onclick=()=>openDS(null,true);
 $('dstext').oninput=()=>edit({text:$('dstext').value});
 $('dsdone').onclick=closeDS;$('dsback').onclick=closeDS;
 let dsNew=false;
 /* keep "How did it feel?" visible above the iOS keyboard while typing */
-function fitDS(){const t=$('dstext'),vv=window.visualViewport;
+function pinDS(){const s=$('dsheet'),vv=window.visualViewport;
+  if(!vv||!dsOpen){s.style.top=s.style.bottom=s.style.height='';return}
+  s.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';s.style.bottom='auto';s.style.height=Math.round(vv.height)+'px'}
+function fitDS(){pinDS();const t=$('dstext'),vv=window.visualViewport;
   if(!dsOpen||!vv||document.activeElement!==t||vv.height>window.innerHeight*.8){t.style.height='';return}
-  t.style.height=Math.max(150,Math.round(vv.height-80-122))+'px';$('dsheet').scrollTop=0;window.scrollTo(0,0)}
+  t.style.height=Math.max(150,Math.round(vv.height-104-122))+'px';$('dsheet').scrollTop=0}
 $('dstext').addEventListener('focus',()=>setTimeout(fitDS,350));$('dstext').addEventListener('blur',()=>setTimeout(fitDS,50));
-if(window.visualViewport)visualViewport.addEventListener('resize',fitDS);
+if(window.visualViewport){visualViewport.addEventListener('resize',fitDS);visualViewport.addEventListener('scroll',pinDS)}
 $('dsdel').onclick=()=>{const e=dsId&&dreams[dsId];if(!e){closeDS();return}const prev={...e};ddel(e.id);dsId=null;closeDS();
   toast('Dream deleted',()=>{dput(prev);renderDreams()})};
 const toggle=(list,t)=>list.includes(t)?list.filter(x=>x!==t):[...list,t];
